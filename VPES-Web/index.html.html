@@ -1,0 +1,2815 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VPES | Vendor Performance Evaluation System - สถาบันนวัตกรรม ปตท.</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts Fallback for Thai Modern Look + PTT 45 Pride Font Stack -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"PTT 45 Pride"', '"PTT45Pride"', 'Prompt', 'sans-serif'],
+          },
+          colors: {
+            ptt: {
+              navy: '#061D49',
+              blue: '#0056A8',
+              cyan: '#00A9C8',
+              light: '#EAF7FA',
+              bg: '#F4F8FC'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* กำหนด Font PTT 45 Pride เป็นฟอนต์หลักของระบบ */
+    @font-face {
+      font-family: 'PTT 45 Pride';
+      src: local('PTT 45 Pride'), local('PTT45Pride'), local('PTT 45 Pride Regular');
+      font-weight: normal;
+      font-style: normal;
+    }
+
+    body {
+      font-family: 'PTT 45 Pride', 'PTT45Pride', 'Prompt', sans-serif;
+      background-color: #F4F8FC;
+      color: #17233C;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Tooltip Styling สำหรับเกณฑ์คะแนน 1-5 */
+    .score-btn-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+    .score-tooltip {
+      visibility: hidden;
+      opacity: 0;
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      width: 260px;
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+      z-index: 50;
+      pointer-events: none;
+      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      text-align: left;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .score-tooltip::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      margin-left: -6px;
+      border-width: 6px;
+      border-style: solid;
+      border-color: #0F172A transparent transparent transparent;
+    }
+    .score-btn-wrapper:hover .score-tooltip,
+    .score-btn-wrapper:focus-within .score-tooltip {
+      visibility: visible;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Print Styles สำหรับส่งออกเป็น PDF */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-container {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      table {
+        page-break-inside: auto;
+      }
+      tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500 selection:text-white">
+
+  <!-- ==================== GLOBAL TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== CUSTOM MODAL CONTAINER ==================== -->
+  <div id="modalOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[90] hidden items-center justify-center p-4">
+    <div id="modalContent" class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 border border-slate-100 transform transition-all">
+      <!-- Dynamic Modal Body -->
+    </div>
+  </div>
+
+  <!-- ==================== 1. LOGIN SCREEN ==================== -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden" style="background: radial-gradient(circle at 15% 15%, rgba(0, 181, 206, 0.35), transparent 35%), radial-gradient(circle at 85% 85%, rgba(7, 86, 168, 0.45), transparent 40%), linear-gradient(135deg, #051A40 0%, #0A4A8F 55%, #009BB5 100%);">
+    <!-- Decorative Background Circles -->
+    <div class="absolute -top-24 -left-24 w-96 h-96 bg-cyan-400/10 rounded-full blur-3xl"></div>
+    <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl"></div>
+
+    <div class="w-full max-w-4xl bg-white/95 backdrop-blur-xl rounded-[32px] shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 border border-white/40 z-10">
+      <!-- Left Infographic Illustration Panel -->
+      <div class="hidden lg:flex lg:col-span-6 bg-gradient-to-br from-[#061D49] via-[#08468C] to-[#009BB5] p-10 text-white flex-col justify-between relative overflow-hidden">
+        <div class="relative z-10">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md text-xs font-medium mb-6 border border-white/20">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            PTT Innovation Institute (ผวม.)
+          </div>
+          <h2 class="text-3xl font-bold leading-snug mb-3">Service & Operation<br/>Monitoring Platform</h2>
+          <p class="text-cyan-100 text-sm leading-relaxed">ระบบประเมินผลการปฏิบัติงานผู้รับเหมาแบบดิจิทัล ครอบคลุม 7 หมวดงานบริการหลัก โปร่งใส ตรวจสอบได้แบบ Real-time</p>
+        </div>
+
+        <!-- Custom SVG Infographic Illustration -->
+        <div class="my-6 relative z-10 flex justify-center">
+          <svg viewBox="0 0 360 230" class="w-full max-w-[310px] drop-shadow-xl">
+            <!-- Base Card -->
+            <rect x="25" y="20" width="310" height="185" rx="20" fill="#FFFFFF" fill-opacity="0.12" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
+            <!-- Mini Chart Bars -->
+            <rect x="52" y="125" width="22" height="55" rx="6" fill="#38BDF8"/>
+            <rect x="86" y="100" width="22" height="80" rx="6" fill="#34D399"/>
+            <rect x="120" y="80" width="22" height="100" rx="6" fill="#FBBF24"/>
+            <rect x="154" y="60" width="22" height="120" rx="6" fill="#FFFFFF"/>
+            <!-- Donut Ring -->
+            <circle cx="255" cy="105" r="42" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="12"/>
+            <circle cx="255" cy="105" r="42" fill="none" stroke="#34D399" stroke-width="12" stroke-dasharray="215 264" stroke-linecap="round" transform="rotate(-90 255 105)"/>
+            <text x="255" y="103" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="bold">95%</text>
+            <text x="255" y="119" text-anchor="middle" fill="#BAE6FD" font-size="10">Grade A</text>
+            <!-- Top Status Pills -->
+            <rect x="52" y="38" width="90" height="12" rx="6" fill="rgba(255,255,255,0.35)"/>
+            <rect x="210" y="165" width="90" height="14" rx="7" fill="#00A9C8"/>
+            <text x="255" y="175" text-anchor="middle" fill="#FFFFFF" font-size="8.5" font-weight="bold">7 Service Contracts</text>
+          </svg>
+        </div>
+
+        <div class="relative z-10 flex items-center justify-between text-xs text-cyan-100/80 border-t border-white/15 pt-4">
+          <span>EnCo • Energy Complex Co., Ltd.</span>
+          <span id="cloudStatusLogin" class="flex items-center gap-1.5"><i class="fa-solid fa-cloud text-emerald-300"></i> Cloud Sync Ready</span>
+        </div>
+      </div>
+
+      <!-- Right Login Form Panel -->
+      <div class="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-center">
+        <div class="flex items-center gap-4 mb-8">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#00B5CE] to-[#0870B7] text-white flex items-center justify-center text-3xl font-extrabold shadow-lg shadow-blue-600/30">
+            V
+          </div>
+          <div>
+            <h1 class="text-2xl font-bold text-[#061D49] tracking-tight">VPES</h1>
+            <p class="text-sm text-slate-500">Vendor Performance Evaluation System</p>
+          </div>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-1">เข้าสู่ระบบ</h2>
+        <p class="text-sm text-slate-500 mb-6">สถาบันนวัตกรรม ปตท. • Service & Operation</p>
+
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Username</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i class="fa-regular fa-user"></i>
+              </span>
+              <input type="text" id="loginUsername" required autocomplete="username" placeholder="กรอก Username"
+                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#00A9C8] focus:ring-4 focus:ring-cyan-500/10 outline-none transition text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i class="fa-solid fa-lock"></i>
+              </span>
+              <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="กรอก Password"
+                class="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#00A9C8] focus:ring-4 focus:ring-cyan-500/10 outline-none transition text-sm" />
+              <button type="button" id="togglePwdBtn" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                <i class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="loginError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span id="loginErrorText">Username หรือ Password ไม่ถูกต้อง</span>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#075FB0] to-[#00AEC8] hover:from-[#064E92] hover:to-[#0097B0] text-white font-bold text-base shadow-lg shadow-blue-600/25 transition transform active:scale-[0.99]">
+            เข้าสู่ระบบ
+          </button>
+        </form>
+
+        <!-- Quick Demo Login Helper -->
+        <div class="mt-6 pt-5 border-t border-slate-100">
+          <p class="text-xs text-slate-400 mb-2.5 font-medium">บัญชีทดสอบระบบ (คลิกเพื่อกรอกอัตโนมัติ):</p>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" onclick="fillDemoLogin('admin','Admin@123')" class="p-2 rounded-xl border border-slate-200 hover:border-cyan-400 hover:bg-cyan-50/50 text-left transition">
+              <div class="font-bold text-slate-700">Admin (ผู้ดูแลระบบ)</div>
+              <div class="text-slate-400">admin / Admin@123</div>
+            </button>
+            <button type="button" onclick="fillDemoLogin('evaluator','Demo@123')" class="p-2 rounded-xl border border-slate-200 hover:border-cyan-400 hover:bg-cyan-50/50 text-left transition">
+              <div class="font-bold text-slate-700">Evaluator (ผู้ประเมิน)</div>
+              <div class="text-slate-400">evaluator / Demo@123</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. MAIN APPLICATION SHELL ==================== -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navigation Bar -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40 no-print">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Menu -->
+        <div class="flex items-center gap-6">
+          <div class="flex items-center gap-3 cursor-pointer" onclick="switchPage('dashboard')">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00B5CE] to-[#0870B7] text-white flex items-center justify-center text-xl font-extrabold shadow-md shadow-blue-500/20">
+              V
+            </div>
+            <div>
+              <span class="text-xl font-extrabold text-[#061D49] tracking-tight block leading-none">VPES</span>
+              <span class="text-[11px] text-slate-400 font-medium">PTT Innovation Institute</span>
+            </div>
+          </div>
+
+          <nav class="flex items-center gap-1 sm:gap-2">
+            <button data-nav="dashboard" onclick="switchPage('dashboard')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+              <i class="fa-solid fa-chart-pie"></i>
+              <span>Dashboard</span>
+            </button>
+            <button data-nav="evaluate" onclick="openNewEvaluation()" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+              <i class="fa-solid fa-clipboard-check"></i>
+              <span>ประเมินผลการปฏิบัติงาน</span>
+            </button>
+            <button id="navAdminBtn" data-nav="admin" onclick="switchPage('admin')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+              <i class="fa-solid fa-sliders"></i>
+              <span>Administration Management</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Sync Indicator & User Profile -->
+        <div class="flex items-center gap-3 ml-auto">
+          <div id="syncBadge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium" title="ข้อมูลซิงค์แบบเรียลไทม์ทุกเครื่อง">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Real-time Sync</span>
+          </div>
+
+          <div class="flex items-center gap-2.5 pl-2">
+            <div id="userAvatar" class="w-9 h-9 rounded-full bg-cyan-50 border border-cyan-200 text-[#0056A8] flex items-center justify-center font-bold text-sm">
+              U
+            </div>
+            <div class="hidden md:block leading-tight">
+              <div class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <span id="userDisplayName">User</span>
+                <span id="userRoleBadge" class="text-[11px] font-normal text-slate-400">Administrator</span>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="handleLogout()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>ออกจากระบบ</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Views -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      
+      <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+      <section id="view-dashboard" class="space-y-6">
+        <!-- Header & Month Filter -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-[#061D49]">Service & Operation Dashboard</h1>
+            <p class="text-sm text-slate-500 mt-1">สถาบันนวัตกรรม ปตท. • ภาพรวมผลการปฏิบัติงาน Vendor</p>
+          </div>
+          <div class="flex flex-wrap items-end gap-3 no-print">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">เดือน</label>
+              <input type="month" id="dashMonthPicker" onchange="onDashMonthChange(this.value)"
+                class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 shadow-sm focus:border-[#00A9C8] outline-none" />
+            </div>
+            <button onclick="openNewEvaluation()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#075FB0] to-[#00AEC8] hover:from-[#064E92] hover:to-[#0097B0] text-white font-bold text-sm shadow-lg shadow-blue-600/20 transition flex items-center gap-2">
+              <i class="fa-solid fa-plus"></i>
+              <span>ประเมินผลใหม่</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Summary KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+          <!-- KPI 1: หมวดงานทั้งหมด -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition relative overflow-hidden">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-xs font-semibold text-slate-500">หมวดงานทั้งหมด</p>
+                <p id="kpiTotalCategories" class="text-3xl font-extrabold text-[#061D49] mt-2">7</p>
+                <p class="text-xs text-slate-400 mt-1">Service & Operation</p>
+              </div>
+              <div class="w-11 h-11 rounded-2xl bg-blue-50 text-[#0056A8] flex items-center justify-center text-lg">
+                <i class="fa-solid fa-layer-group"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI 2: ประเมินผลเดือน -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+            <div class="flex justify-between items-start">
+              <div>
+                <p id="kpiEvaluatedLabel" class="text-xs font-semibold text-slate-500">ประเมินผลเดือน -</p>
+                <p id="kpiEvaluatedCount" class="text-3xl font-extrabold text-[#061D49] mt-2">0/7</p>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-xs text-slate-400">หมวดที่มีผลประเมิน</span>
+                  <span id="kpiEvaluatedPct" class="text-xs font-bold text-emerald-600">▲ 0.0% ของหมวดทั้งหมด</span>
+                </div>
+              </div>
+              <div class="w-11 h-11 rounded-2xl bg-cyan-50 text-[#00A9C8] flex items-center justify-center text-lg">
+                <i class="fa-solid fa-clipboard-check"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI 3: คะแนนเฉลี่ยเดือน -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+            <div class="flex justify-between items-start mb-2">
+              <div>
+                <p id="kpiAvgLabel" class="text-xs font-semibold text-slate-500">คะแนนเฉลี่ยเดือน -</p>
+                <div class="flex items-baseline gap-2 mt-2">
+                  <p id="kpiAvgScore" class="text-3xl font-extrabold text-[#061D49]">0.0%</p>
+                  <span id="kpiAvgGradeBadge" class="hidden px-2 py-0.5 rounded-md text-xs font-bold"></span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Overall performance</p>
+              </div>
+              <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-award"></i>
+              </div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mt-2">
+              <div id="kpiAvgProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- KPI 4: จำนวนหมวดงานตาม Grade A-E -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-xs font-semibold text-slate-500">สรุปเกรดรายหมวดงาน (เดือนนี้)</p>
+              <span class="text-[11px] text-slate-400">Grade A - E</span>
+            </div>
+            <div id="kpiGradeBreakdown" class="grid grid-cols-5 gap-1.5 text-center mt-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Vendor Performance by Service Category (7 หมวดงาน + Infographic) -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+              <h2 class="text-lg font-bold text-[#061D49]">Vendor Performance by Service Category</h2>
+              <p class="text-xs text-slate-400">คลิกที่แต่ละหมวดงานเพื่อดูประวัติเกรดและผลการประเมินย้อนหลัง หรือเริ่มประเมินผล</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">A (90-100%)</span>
+              <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold">B (80-89%)</span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold">C (70-79%)</span>
+              <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 font-bold">D (60-69%)</span>
+              <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">E (&lt;60%)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- Left Infographic Cartoon Illustration -->
+            <div class="lg:col-span-3 flex flex-col items-center justify-center bg-gradient-to-b from-sky-50/80 to-indigo-50/50 rounded-2xl p-5 border border-sky-100">
+              <svg viewBox="0 0 260 220" class="w-full max-w-[210px] h-auto">
+                <!-- Building -->
+                <rect x="75" y="25" width="90" height="125" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+                <rect x="90" y="42" width="16" height="18" rx="3" fill="#60A5FA"/>
+                <rect x="114" y="42" width="16" height="18" rx="3" fill="#60A5FA"/>
+                <rect x="138" y="42" width="16" height="18" rx="3" fill="#60A5FA"/>
+                <rect x="90" y="70" width="16" height="18" rx="3" fill="#60A5FA"/>
+                <rect x="114" y="70" width="16" height="18" rx="3" fill="#60A5FA"/>
+                <rect x="138" y="70" width="16" height="18" rx="3" fill="#60A5FA"/>
+                <!-- Gear -->
+                <circle cx="52" cy="75" r="20" fill="#93C5FD" opacity="0.7"/>
+                <circle cx="52" cy="75" r="8" fill="#EFF6FF"/>
+                <!-- Inspector Character (Cartoon Vector) -->
+                <circle cx="130" cy="115" r="16" fill="#FDBA74"/>
+                <path d="M114 112 Q130 92 146 112" fill="#1E3A8A"/>
+                <path d="M104 175 C104 145, 156 145, 156 175 Z" fill="#1D4ED8"/>
+                <!-- Clipboard -->
+                <rect x="136" y="132" width="28" height="36" rx="4" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+                <line x1="142" y1="142" x2="158" y2="142" stroke="#10B981" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="142" y1="150" x2="158" y2="150" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="142" y1="158" x2="152" y2="158" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round"/>
+                <!-- Desk -->
+                <rect x="30" y="175" width="200" height="12" rx="6" fill="#1E293B"/>
+                <!-- Check Badge -->
+                <circle cx="205" cy="65" r="22" fill="#10B981"/>
+                <path d="M195 65 L202 72 L216 58" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <div class="text-center mt-3">
+                <span class="inline-block px-3 py-1 rounded-full bg-white text-[#061D49] text-xs font-bold shadow-sm border border-slate-100">
+                  Service Excellence
+                </span>
+                <p class="text-[11px] text-slate-500 mt-1.5">มาตรฐานการบริหารจัดการผู้รับเหมา<br/>สถาบันนวัตกรรม ปตท.</p>
+              </div>
+            </div>
+
+            <!-- Right Category Cards Grid -->
+            <div id="categoryCardsGrid" class="lg:col-span-9 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Section: % Monthly Performance Chart & Recent Activity -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- % Monthly Performance Chart -->
+          <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div>
+                <h2 class="text-lg font-bold text-[#061D49]">% Monthly Performance</h2>
+                <p class="text-xs text-slate-400">คะแนนเฉลี่ยผลการปฏิบัติงานรายเดือนตลอดทั้งปี</p>
+              </div>
+              <div class="flex items-center gap-2 no-print">
+                <label class="text-xs font-semibold text-slate-500">ปี ค.ศ.:</label>
+                <select id="chartYearSelect" onchange="renderDashboard()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 outline-none">
+                  <!-- Populated by JS -->
+                </select>
+              </div>
+            </div>
+
+            <div id="monthlyBarChart" class="h-64 pt-8 pb-2 px-2 flex items-end justify-between gap-2 sm:gap-3">
+              <!-- 12 Month Bars populated by JS -->
+            </div>
+          </div>
+
+          <!-- Recent Activity -->
+          <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div>
+                <h2 class="text-lg font-bold text-[#061D49]">Recent activity</h2>
+                <p class="text-xs text-slate-400">รายการประเมินผลล่าสุดในระบบ</p>
+              </div>
+              <span class="w-8 h-8 rounded-xl bg-cyan-50 text-[#00A9C8] flex items-center justify-center text-sm">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+              </span>
+            </div>
+
+            <div id="recentActivityList" class="divide-y divide-slate-100 overflow-y-auto max-h-72 mt-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: EVALUATION FORM ==================== -->
+      <section id="view-evaluate" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-[#061D49]">ประเมินผลการปฏิบัติงาน</h1>
+            <p class="text-sm text-slate-500 mt-1">แบบประเมินตามมาตรฐาน Excel Template • นำเมาส์ชี้ที่ตัวเลขคะแนน 1–5 เพื่อดูเกณฑ์การให้คะแนน</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="printEvaluationPDF()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-sm shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-file-pdf text-rose-500"></i>
+              <span>Print / PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Printable Card Container -->
+        <div id="evalPrintableArea" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm print-container">
+          <!-- Print Header (Visible when printing) -->
+          <div class="hidden print-only mb-6 pb-4 border-b-2 border-[#061D49]">
+            <div class="flex justify-between items-center">
+              <div>
+                <h2 class="text-xl font-bold text-[#061D49]">แบบประเมินผลการปฏิบัติงานผู้รับเหมา (VPES)</h2>
+                <p class="text-xs text-slate-600">สถาบันนวัตกรรม ปตท. (ผวม.) • บริษัท เอนเนอร์ยี่ คอมเพล็กซ์ จำกัด (EnCo)</p>
+              </div>
+              <div class="text-right text-xs text-slate-500">
+                <p>เอกสารอิเล็กทรอนิกส์จากระบบ VPES</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Metadata Inputs (5 Fields) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 bg-slate-50/90 p-5 rounded-2xl border border-slate-200/70 mb-6">
+            <!-- 1. หมวดงาน -->
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">หมวดงาน <span class="text-rose-500">*</span></label>
+              <select id="evalCategorySelect" onchange="onEvalCategoryChange(this.value)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-[#061D49] focus:border-[#00A9C8] outline-none">
+              </select>
+            </div>
+
+            <!-- 2. ชื่อบริษัทผู้รับเหมา -->
+            <div class="lg:col-span-3">
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">ชื่อบริษัทผู้รับเหมา (Vendor) <span class="text-rose-500">*</span></label>
+              <input type="text" id="evalVendorInput" placeholder="ระบุชื่อบริษัทผู้รับเหมา..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-800 focus:border-[#00A9C8] outline-none" />
+            </div>
+
+            <!-- 3. ผู้ประเมิน (ยึดตาม User ที่ Login) -->
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">ผู้ประเมิน (ยึดตามผู้ใช้งานที่ Login)</label>
+              <input type="text" id="evalAssessorInput" readonly
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-sm font-semibold text-slate-600 cursor-not-allowed outline-none" />
+            </div>
+
+            <!-- 4. วันที่ทำการประเมิน -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">วันที่ทำการประเมิน <span class="text-rose-500">*</span></label>
+              <input type="date" id="evalDateInput"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 focus:border-[#00A9C8] outline-none" />
+            </div>
+
+            <!-- 5. รอบเดือนที่ทำการประเมิน -->
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">รอบเดือนที่ทำการประเมิน <span class="text-rose-500">*</span></label>
+              <input type="month" id="evalRoundMonthInput"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-[#0056A8] focus:border-[#00A9C8] outline-none" />
+            </div>
+          </div>
+
+          <!-- Evaluation Criteria Table -->
+          <div class="overflow-x-auto rounded-2xl border border-slate-200">
+            <table class="w-full text-left border-collapse min-w-[980px]">
+              <thead>
+                <tr class="bg-[#F0F6FA] text-slate-600 text-xs font-bold border-b border-slate-200">
+                  <th class="p-3.5 w-[20%]">หัวข้อการประเมิน</th>
+                  <th class="p-3.5 w-[28%]">รายละเอียด / เกณฑ์</th>
+                  <th class="p-3.5 w-[7%] text-center">น้ำหนัก</th>
+                  <th class="p-3.5 w-[21%] text-center">คะแนน 1–5 <span class="block text-[10px] font-normal text-cyan-700 no-print">(ชี้เมาส์ดูเกณฑ์คะแนน)</span></th>
+                  <th class="p-3.5 w-[24%]">SLA / เกณฑ์อ้างอิง</th>
+                </tr>
+              </thead>
+              <tbody id="evalTableBody" class="divide-y divide-slate-200 text-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Additional Remarks -->
+          <div class="mt-5">
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">หมายเหตุ / ข้อเสนอแนะเพิ่มเติม (ถ้ามี)</label>
+            <textarea id="evalCommentInput" rows="2" placeholder="ระบุข้อเสนอแนะหรือรายละเอียดเพิ่มเติมจากการประเมิน..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm outline-none focus:border-[#00A9C8]"></textarea>
+          </div>
+
+          <!-- Grade Legend -->
+          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="font-bold text-slate-500">เกณฑ์ระดับเกรด:</span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">A = ดีมาก (90-100%)</span>
+              <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold">B = ดี (80-89%)</span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold">C = พอใช้ (70-79%)</span>
+              <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 font-bold">D = ปรับปรุง (60-69%)</span>
+              <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">E = ปรับปรุงด่วน (0-59%)</span>
+            </div>
+          </div>
+
+          <!-- Summary Score Footer & Action Buttons -->
+          <div class="mt-6 pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span class="text-base font-bold text-slate-600">คะแนนรวม</span>
+              <span id="evalTotalScoreDisplay" class="text-3xl sm:text-4xl font-extrabold text-[#061D49]">0.00%</span>
+              <span id="evalTotalGradeBadge" class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg font-extrabold">E</span>
+              <span id="evalTotalGradeLabel" class="text-sm font-semibold text-slate-500">(ปรับปรุงด่วน)</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end no-print">
+              <button type="button" onclick="cancelEvaluation()" class="px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+                ยกเลิก
+              </button>
+              <button type="button" onclick="printEvaluationPDF()" class="px-5 py-3 rounded-xl border border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-[#0056A8] font-bold text-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-print"></i>
+                <span>Print PDF</span>
+              </button>
+              <button type="button" onclick="submitEvaluation()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-[#075FB0] to-[#00AEC8] hover:from-[#064E92] hover:to-[#0097B0] text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition flex items-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>Submit ประเมินผล</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Signature Block for PDF Print -->
+          <div class="hidden print-only mt-12 pt-8 grid grid-cols-2 gap-12 text-center text-xs text-slate-700">
+            <div>
+              <div class="border-b border-slate-400 w-48 mx-auto mb-2 h-8"></div>
+              <p class="font-bold">ผู้ทำการประเมิน (<span id="printAssessorName"></span>)</p>
+              <p class="text-slate-500 mt-0.5">วันที่: <span id="printEvalDate"></span></p>
+            </div>
+            <div>
+              <div class="border-b border-slate-400 w-48 mx-auto mb-2 h-8"></div>
+              <p class="font-bold">ผู้อนุมัติ / ผู้จัดการส่วนบริหารอาคาร</p>
+              <p class="text-slate-500 mt-0.5">วันที่: ........../........../..........</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: ADMINISTRATION MANAGEMENT ==================== -->
+      <section id="view-admin" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-[#061D49]">Administration Management</h1>
+            <p class="text-sm text-slate-500 mt-1">จัดการสิทธิ์ผู้ใช้งาน เพิ่มหมวดงาน และแก้ไขหัวข้อ/น้ำหนัก/เกณฑ์คะแนน 1–5</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Column: User & Permission Management -->
+          <div class="lg:col-span-4 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 class="text-lg font-bold text-[#061D49] flex items-center gap-2">
+                <i class="fa-solid fa-user-shield text-[#00A9C8]"></i>
+                <span>+ เพิ่ม User & จัดการสิทธิ์</span>
+              </h2>
+            </div>
+
+            <form id="addUserForm" onsubmit="handleAddUser(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อ - นามสกุล</label>
+                <input type="text" id="adminNewName" required placeholder="เช่น Rawisara Boonma"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-[#00A9C8] outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Username</label>
+                <input type="text" id="adminNewUsername" required placeholder="ระบุ Username สำหรับ Login"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-[#00A9C8] outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+                <input type="password" id="adminNewPassword" required placeholder="ระบุรหัสผ่าน"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-[#00A9C8] outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Role (สิทธิ์การใช้งาน)</label>
+                <select id="adminNewRole" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 focus:border-[#00A9C8] outline-none">
+                  <option value="evaluator">Evaluator (ประเมินผล & ดู Dashboard)</option>
+                  <option value="admin">Administrator (จัดการระบบทั้งหมด)</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#075FB0] to-[#00AEC8] text-white font-bold text-sm shadow-md shadow-blue-600/20 hover:opacity-95 transition">
+                เพิ่มผู้ใช้งาน
+              </button>
+            </form>
+
+            <!-- User List Table -->
+            <div class="pt-4 border-t border-slate-100">
+              <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">รายชื่อผู้ใช้งานในระบบ</h3>
+              <div id="adminUserList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Category & Evaluation Criteria Management -->
+          <div class="lg:col-span-8 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h2 class="text-lg font-bold text-[#061D49]">หัวข้อการประเมินรายหมวด & เกณฑ์คะแนน</h2>
+                <p class="text-xs text-slate-400">เลือกหมวดงานเพื่อแก้ไขหัวข้อ รายละเอียด SLA น้ำหนัก และเกณฑ์คะแนน 1–5</p>
+              </div>
+              <button type="button" onclick="openAddCategoryModal()" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs transition flex items-center gap-1.5 self-start sm:self-auto">
+                <i class="fa-solid fa-folder-plus"></i>
+                <span>+ เพิ่มหมวดงานใหม่</span>
+              </button>
+            </div>
+
+            <!-- Category Selector + Add Criterion Button -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
+              <div class="flex-1">
+                <label class="block text-xs font-bold text-slate-500 mb-1">เลือกหมวดงานที่ต้องการจัดการ</label>
+                <select id="adminCategorySelect" onchange="renderAdminCriteria()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-[#061D49] outline-none">
+                </select>
+              </div>
+              <div class="flex items-end gap-2 pt-2 sm:pt-5">
+                <button type="button" onclick="openCriterionEditorModal(null)" class="px-4 py-2.5 rounded-xl bg-[#0056A8] hover:bg-[#061D49] text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>เพิ่มหัวข้อการประเมิน</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Weight Total Status Bar -->
+            <div id="adminWeightStatus" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-bold">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Criteria Cards List -->
+            <div id="adminCriteriaList" class="space-y-3">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== FIREBASE & APPLICATION LOGIC ==================== -->
+  <script>
+    let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged;
+    let getFirestore, doc, setDoc, getDoc, onSnapshot, collection;
+
+    // =========================================================================
+    // 0. FIREBASE CLOUD SYNC CONFIGURATION (สำหรับการซิงค์ข้อมูลข้ามเครื่องแบบ Real-time)
+    // นำค่า firebaseConfig จาก Firebase Console > Project Settings มาวางแทนที่ด้านล่าง
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // =========================================================================
+    // 1. DEFAULT MASTER DATA (ตรงตามไฟล์ Excel แบบประเมิน Vendor ทั้ง 7 หมวดงาน)
+    // =========================================================================
+    const DEFAULT_CATEGORIES = [
+      { id: "contract", code: "A6", name: "งานจ้างเหมาพนักงานบริหารสัญญา", icon: "fa-file-signature" },
+      { id: "office",   code: "A7", name: "งานจ้างเหมาพนักงานบริการสำนักงาน", icon: "fa-building-user" },
+      { id: "cleaning", code: "B",  name: "งานจ้างเหมารักษาความสะอาด", icon: "fa-broom" },
+      { id: "security", code: "C",  name: "งานจ้างเหมารักษาความปลอดภัย", icon: "fa-shield-halved" },
+      { id: "landscape",code: "D",  name: "งานจ้างเหมารักษาภูมิทัศน์", icon: "fa-tree" },
+      { id: "pest",     code: "E",  name: "งานจ้างเหมากำจัดแมลงและสัตว์รบกวน", icon: "fa-bug-slash" },
+      { id: "water",    code: "F",  name: "งานจัดหาน้ำบริโภคในภาชนะที่ปิดสนิท", icon: "fa-droplet" }
+    ];
+
+    const STANDARD_RUBRIC_GENERAL = {
+      5: "ปฏิบัติงานครบถ้วน 100% ตาม TOR และแผนงาน สามารถจัดพนักงานทดแทนได้ทันทีเมื่อมีการลา/ขาด ไม่มีข้อบกพร่อง",
+      4: "ขาดกำลังพล/บกพร่อง 1 จุด หรือ 1 ครั้ง/เดือน และสามารถแก้ไข/จัดพนักงานทดแทนได้ทันทีภายในวันเดียวกัน",
+      3: "ขาดกำลังพล/บกพร่อง 2 จุด หรือ 2-3 ครั้ง/เดือน หรือจัดพนักงานทดแทนช้ากว่า 1 วัน",
+      2: "ขาดกำลังพล/บกพร่อง 3 จุด หรือมากกว่า 3 ครั้ง/เดือน หรือไม่สามารถจัดทดแทนได้ตามแผน",
+      1: "ขาดกำลังพลมากกว่า 3 จุด ติดต่อกันตั้งแต่ 2 วันขึ้นไป หรือไม่ผ่านเกณฑ์ตาม TOR ส่งผลต่อการปฏิบัติงาน"
+    };
+
+    const DEFAULT_CRITERIA = {
+      "contract": [
+            {
+                  "id": "contract-1",
+                  "no": 1,
+                  "title": "การจัดกำลังพลครบถ้วนตาม TOR และแผนงาน",
+                  "detail": "ตรวจสอบการจัดพนักงานประจำพื้นที่ครบตามจำนวนที่กำหนด สามารถจัดพนักงานทดแทนได้ทันทีเมื่อมีการลา ขาด หรือหยุดงาน และไม่มีผลกระทบต่อการดำเนินงาน\nหมายเหตุ: กรณีขาดอัตรา/ไม่สามารถจัดพนักงานทดแทน\n ปรับ 1,000 บาท/จุด/วัน",
+                  "weight": 20,
+                  "sla": "จัดพนักงานทดแทนภายใน 24 ชั่วโมง / ค่าปรับ 1,000 บาท/จุด/วัน กรณีขาดอัตรา",
+                  "rubric": {
+                        "5": "จัดพนักงานครบ 100% ตาม TOR สามารถจัดทดแทนได้ทันทีเมื่อมีการลา/ขาด",
+                        "4": "ขาด/ล่าช้า ≤1 ครั้ง/เดือน และจัดทดแทนได้ภายในวันเดียวกัน",
+                        "3": "ขาดกำลังพล 2-3 จุด หรือจัดทดแทนช้ากว่า 1 วัน",
+                        "2": "ขาดกำลังพล >3 จุด หรือไม่สามารถจัดทดแทนได้",
+                        "1": "ขาดกำลังพลหลายจุดติดต่อกัน ส่งผลต่อการปฏิบัติงาน"
+                  }
+            },
+            {
+                  "id": "contract-2",
+                  "no": 2,
+                  "title": "การปฏิบัติงานครบถ้วน ถูกต้อง ตรงตามขอบเขตงาน",
+                  "detail": "ตรวจสอบคุณภาพและความครบถ้วนของงานตาม TOR รวมถึงการติดตามงาน การประสานงาน \nและการดำเนินงานให้แล้วเสร็จตามแผนงานที่กำหนด\nหมายเหตุ: กรณีปฏิบัติงานไม่ครบ/บกพร่อง ปรับ 1,000 บาท/จุด/วัน",
+                  "weight": 20,
+                  "sla": "รายงานความคืบหน้างานสำคัญภายใน 1 วันทำการหลังได้รับมอบหมาย",
+                  "rubric": {
+                        "5": "ปฏิบัติงานครบถ้วนตาม TOR ทุกรายการ ติดตามและประสานงานได้ดี",
+                        "4": "มีข้อผิดพลาดเล็กน้อย ≤1 ครั้ง/เดือน และแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีงานบกพร่อง 2-3 รายการ หรือติดตามงานล่าช้าเล็กน้อย",
+                        "2": "มีงานบกพร่องซ้ำ >3 รายการ หรืองานไม่แล้วเสร็จตามแผน",
+                        "1": "ละเลยหน้าที่หลัก หรืองานบกพร่องส่งผลต่อองค์กร / ค่าปรับ 1,000 บาท/ครั้ง"
+                  }
+            },
+            {
+                  "id": "contract-3",
+                  "no": 3,
+                  "title": "การจัดส่งเอกสารรายเดือนครบถ้วนและตรงเวลา",
+                  "detail": "ตรวจสอบการส่งหนังสือส่งมอบงาน รายงานผลการปฏิบัติงาน รายงานการเข้าปฏิบัติงาน ใบแจ้งหนี้ \nและเอกสารอื่นๆ ภายในระยะเวลาที่กำหนด\nหมายเหตุ: ส่งล่าช้าปรับ 500 บาท/วัน/พื้นที่ (ไม่เว้นวันหยุดราชการ)",
+                  "weight": 15,
+                  "sla": "ส่งเอกสารรายเดือนภายในวันที่ 5 ของเดือนถัดไป",
+                  "rubric": {
+                        "5": "ส่งเอกสารรายเดือนครบ ถูกต้อง ตรงตามกำหนดทุกครั้ง",
+                        "4": "ส่งล่าช้า ≤1 วัน หรือมีข้อแก้ไขเล็กน้อย ≤1 ครั้ง/เดือน",
+                        "3": "ส่งล่าช้า 2-3 วัน หรือเอกสารไม่ครบบางรายการ",
+                        "2": "ส่งล่าช้า >3 วัน หรือเอกสารขาดหลายรายการ",
+                        "1": "ไม่ส่งเอกสาร หรือเอกสารผิดพลาดจนดำเนินการต่อไม่ได้ / ค่าปรับ 500 บาท/วัน"
+                  }
+            },
+            {
+                  "id": "contract-4",
+                  "no": 4,
+                  "title": "การควบคุมระเบียบวินัยพนักงานและการปฏิบัติตามกฎ EnCo",
+                  "detail": "ตรวจสอบการแต่งกาย การลงเวลาปฏิบัติงาน การปฏิบัติตามกฎระเบียบพื้นที่ การควบคุมพฤติกรรมพนักงาน และการไม่มีข้อร้องเรียนด้านวินัย\nหมายเหตุ: ฝ่าฝืนกฎ/ลงเวลาแทนกัน ปรับตาม TOR",
+                  "weight": 15,
+                  "sla": "แก้ไขพฤติกรรม/วินัยภายใน 1 วันทำการหลังได้รับแจ้ง",
+                  "rubric": {
+                        "5": "ควบคุมวินัยได้ดี ไม่มีข้อสังเกต/ข้อร้องเรียน การแต่งกายและลงเวลาถูกต้องทุกวัน",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ทันทีภายในวันเดียวกัน",
+                        "3": "มีข้อร้องเรียนด้านวินัย 1-2 ครั้ง และแก้ไขได้ภายในเดือน",
+                        "2": "มีข้อร้องเรียนซ้ำ >2 ครั้ง หรือพบการลงเวลาแทนกัน",
+                        "1": "ฝ่าฝืนระเบียบสำคัญ หรือไม่ดำเนินการแก้ไขตามที่แจ้ง / ปรับตาม TOR"
+                  }
+            },
+            {
+                  "id": "contract-5",
+                  "no": 5,
+                  "title": "การปฏิบัติตามข้อกำหนดด้าน Safety / Security / PDPA",
+                  "detail": "ตรวจสอบการปฏิบัติตามข้อกำหนดด้านความปลอดภัย อาชีวอนามัย สิ่งแวดล้อม การใช้อุปกรณ์ PPE \nและการรักษาข้อมูลส่วนบุคคลตามข้อกำหนดของ EnCo\nหมายเหตุ: ไม่ปฏิบัติตามข้อกำหนดด้านความปลอดภัย \nปรับตาม TOR",
+                  "weight": 15,
+                  "sla": "รายงานเหตุการณ์ละเมิด PDPA/Safety ภายใน 24 ชั่วโมง",
+                  "rubric": {
+                        "5": "ปฏิบัติตามข้อกำหนด Safety/Security/PDPA ครบถ้วน ไม่มีข้อบกพร่อง",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ทันทีภายในวันเดียวกัน",
+                        "3": "มีข้อบกพร่อง 2-3 ครั้ง แต่แก้ไขได้ภายในเดือน",
+                        "2": "มีข้อบกพร่องซ้ำ >3 ครั้ง หรือกระทบความปลอดภัยพื้นที่",
+                        "1": "ละเมิดข้อกำหนด PDPA หรือ Safety อย่างร้ายแรง / ปรับตาม TOR"
+                  }
+            },
+            {
+                  "id": "contract-6",
+                  "no": 6,
+                  "title": "การตอบสนอง แก้ไขปัญหา และประสานงานกับ EnCo",
+                  "detail": "ตรวจสอบความรวดเร็วในการตอบสนองต่อปัญหา การติดตามแก้ไขข้อร้องเรียน การรายงานสถานการณ์ \nและการประสานงานกับผู้ควบคุมงานของ EnCo อย่างมีประสิทธิภาพ\nหมายเหตุ: กรณีไม่แก้ไขตามแจ้งเตือน อาจพิจารณาค่าปรับ/\nบอกเลิกสัญญา",
+                  "weight": 15,
+                  "sla": "ตอบสนองต่อการแจ้งปัญหาภายใน 24 ชั่วโมง / รายงานสถานการณ์ภายใน 24 ชั่วโมง",
+                  "rubric": {
+                        "5": "ตอบสนองรวดเร็ว แก้ไขปัญหาครบ รายงานสถานการณ์ชัดเจน ทุกครั้ง",
+                        "4": "ตอบสนองช้ากว่ากำหนด ≤1 ครั้ง/เดือน และแจ้งล่วงหน้า",
+                        "3": "ตอบสนองช้า 2-3 ครั้ง หรือต้องติดตามเพิ่ม",
+                        "2": "ตอบสนองช้า >3 ครั้ง หรือรายงานไม่ครบถ้วน",
+                        "1": "ไม่ตอบสนองต่อการแจ้งเตือน อาจพิจารณาค่าปรับ/บอกเลิกสัญญา"
+                  }
+            }
+      ],
+      "office": [
+            {
+                  "id": "office-1",
+                  "no": 1,
+                  "title": "การจัดกำลังพลและการปฏิบัติงาน",
+                  "detail": "พนักงานมาปฏิบัติงานครบตามจำนวนและเวลาที่กำหนด แต่งกายถูกต้อง \nมีการทดแทนกำลังพลกรณีขาดงาน\nหมายเหตุ: กรณีขาดอัตรา/ไม่สามารถจัดพนักงานทดแทน ปรับ 1,000 บาท/คน/จุด/วัน",
+                  "weight": 20,
+                  "sla": "จัดพนักงานทดแทนได้ทันที โดยไม่ขาดอัตรา กรณีพนักงาน ขาด/ลาฉุกเฉิน",
+                  "rubric": {
+                        "5": "พนักงานครบทุกวัน แต่งกายถูกต้อง มีการจัดทดแทนทันทีเมื่อขาดงาน",
+                        "4": "ขาด/ล่าช้า ≤1 ครั้ง/เดือน และจัดทดแทนได้ภายในวันเดียวกัน",
+                        "3": "ขาด/ล่าช้า 2-3 ครั้ง/เดือน หรือทดแทนช้ากว่า 1 วัน",
+                        "2": "ขาด/ล่าช้า >3 ครั้ง/เดือน หรือไม่จัดทดแทน",
+                        "1": "ขาดงานหลายวันติดต่อกันโดยไม่แจ้ง หรือไม่มีการทดแทนกำลังพล"
+                  }
+            },
+            {
+                  "id": "office-2",
+                  "no": 2,
+                  "title": "คุณภาพงานบริการสำนักงาน",
+                  "detail": "ดำเนินงานด้านเอกสาร งานธุรการ งานประสานงาน และงานสนับสนุนได้ถูกต้อง \nครบถ้วน ภายในเวลาที่กำหนด\nหมายเหตุ: กรณีดำเนินการได้ต่ำกว่า 90 % แผนการปฏิบัติหลักของผู้ค้า มีอัตราปรับ 2% จากค่าจ้างต่อเดือน",
+                  "weight": 20,
+                  "sla": "ดำเนินงานแล้วเสร็จภายในระยะเวลาที่กำหนดตามแต่ละประเภทงาน",
+                  "rubric": {
+                        "5": "ดำเนินงานถูกต้อง ครบถ้วน ภายในเวลาที่กำหนดทุกครั้ง ไม่มีข้อผิดพลาด",
+                        "4": "มีข้อผิดพลาดเล็กน้อย ≤1 ครั้ง/เดือน และแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีข้อผิดพลาด 2-3 ครั้ง/เดือน หรืองานล่าช้าเล็กน้อย",
+                        "2": "มีข้อผิดพลาดซ้ำ >3 ครั้ง หรืองานล่าช้าเกินกำหนด",
+                        "1": "งานผิดพลาดจนไม่สามารถใช้งานได้ หรือส่งผลเสียต่อองค์กร"
+                  }
+            },
+            {
+                  "id": "office-3",
+                  "no": 3,
+                  "title": "การตอบสนองและการประสานงาน",
+                  "detail": "สามารถประสานงาน แก้ไขปัญหา และตอบสนองต่อผู้ใช้งานได้รวดเร็ว\nหมายเหตุ: กรณีไม่แก้ไขตามแจ้งเตือน อาจพิจารณาค่าปรับ/บอกเลิกสัญญา",
+                  "weight": 15,
+                  "sla": "ตอบสนองต่อคำขอ/ปัญหาภายใน 24  ชั่วโมงในวันทำการ",
+                  "rubric": {
+                        "5": "ประสานงานรวดเร็ว แก้ไขปัญหาได้ทันทีภายในเวลาที่กำหนด ทุกครั้ง",
+                        "4": "ตอบสนองช้ากว่ากำหนด ≤1 ครั้ง/เดือน และแจ้งล่วงหน้า",
+                        "3": "ตอบสนองช้า 2-3 ครั้ง/เดือน หรือต้องติดตาม",
+                        "2": "ตอบสนองช้า >3 ครั้ง หรือต้องติดตามซ้ำหลายครั้ง",
+                        "1": "ไม่ตอบสนอง หรือไม่ประสานงานจนเกิดผลเสียต่อการปฏิบัติงาน"
+                  }
+            },
+            {
+                  "id": "office-4",
+                  "no": 4,
+                  "title": "การปฏิบัติตามกฎระเบียบและความปลอดภัย",
+                  "detail": "ปฏิบัติตามกฎระเบียบของพื้นที่ ความปลอดภัย และข้อกำหนดของบริษัท\nอย่างเคร่งครัด\nหมายเหตุ: ไม่ปฏิบัติตามข้อกำหนดด้านความปลอดภัย ปรับตาม TOR",
+                  "weight": 15,
+                  "sla": "รายงานอุบัติเหตุ/เหตุการณ์ผิดปกติ โดยแจ้งเหตุทันที และส่งรายงานรายละเอียดภายใน 24 ชั่วโมงหลังเกิดเหตุ",
+                  "rubric": {
+                        "5": "ปฏิบัติตามกฎระเบียบครบถ้วน ไม่มีข้อสังเกต/ข้อร้องเรียน",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ทันทีภายในวันเดียวกัน",
+                        "3": "มีการละเมิด 2-3 ครั้ง แต่เป็นเรื่องเล็กน้อยและแก้ไขได้",
+                        "2": "มีการละเมิดซ้ำ >3 ครั้ง หรือมีผลต่อความปลอดภัย",
+                        "1": "ละเมิดข้อกำหนดสำคัญ หรือเกิดอุบัติเหตุจากการไม่ปฏิบัติตามกฎ"
+                  }
+            },
+            {
+                  "id": "office-5",
+                  "no": 5,
+                  "title": "การรายงานผลและเอกสารประกอบ",
+                  "detail": "จัดส่งรายงานประจำวัน/ประจำเดือน เอกสารวางบิล และเอกสารที่เกี่ยวข้องครบถ้วน ถูกต้อง ตามกำหนด\nหมายเหตุ: กรณีส่งรายงานล่าช้า อาจพิจารณาค่าปรับ/บอกเลิกสัญญา",
+                  "weight": 15,
+                  "sla": "ส่งเอกสารรายเดือนภายในวันที่ 5 ของเดือนถัดไป",
+                  "rubric": {
+                        "5": "ส่งรายงานและเอกสารครบถ้วน ถูกต้อง ตรงตามกำหนดทุกครั้ง",
+                        "4": "ส่งล่าช้า ≤1 วัน หรือมีข้อแก้ไขเล็กน้อย ≤1 ครั้ง/เดือน",
+                        "3": "ส่งล่าช้า 2-3 วัน หรือมีข้อผิดพลาดที่แก้ไขได้",
+                        "2": "ส่งล่าช้า >3 วัน หรือมีข้อผิดพลาดซ้ำ",
+                        "1": "ไม่ส่งรายงาน หรือเอกสารผิดพลาดจนใช้งานไม่ได้"
+                  }
+            },
+            {
+                  "id": "office-6",
+                  "no": 6,
+                  "title": "ความเรียบร้อยและภาพลักษณ์การให้บริการ",
+                  "detail": "พนักงานมีมารยาท สุภาพ บุคลิกภาพเหมาะสม และรักษาภาพลักษณ์องค์กร\nหมายเหตุ: หากมีการร้องเรียนโดยผู้ใช้อาคาร จะมีหนังสือ/ บันทึกเป็นลายลักษณ์อักษรแจ้งให้ดำเนินการแก้ไข",
+                  "weight": 15,
+                  "sla": "แก้ไขพฤติกรรม/รูปแบบการแต่งกายภายใน 1 วันทำการหลังได้รับแจ้ง",
+                  "rubric": {
+                        "5": "พนักงานมีมารยาท สุภาพ บุคลิกดี รักษาภาพลักษณ์องค์กรได้ดี ไม่มีข้อร้องเรียน",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีข้อร้องเรียนด้านมารยาท 1 ครั้ง หรือบุคลิกภาพไม่เหมาะสมเล็กน้อย",
+                        "2": "มีข้อร้องเรียนซ้ำ 2 ครั้ง หรือพฤติกรรมส่งผลต่อภาพลักษณ์องค์กร",
+                        "1": "มีข้อร้องเรียนรุนแรง หรือพฤติกรรมไม่เหมาะสมอย่างชัดเจน"
+                  }
+            }
+      ],
+      "cleaning": [
+            {
+                  "id": "cleaning-1",
+                  "no": 1,
+                  "title": "การจัดกำลังพลครบถ้วนตาม TOR และแผนงาน",
+                  "detail": "1. ตรวจสอบการเข้าปฏิบัติประจำวันงานของพนักงานประจำพื้นที่ครบตามจำนวนที่กำหนด \n2. จัดให้มีพนักงานสำรองเพียงพอ หากมีการลา ขาด หรือหยุดงาน สามารถปฏิบัติงานทดแทนได้ทันที โดยไม่มีผลกระทบต่อการดำเนินงาน\n3. ตรวจสอบการลงเวลาปฏิบัติงาน และการปฏิบัติตามกฎระเบียบพื้นที่อย่างเคร่งครัด\nหมายเหตุ: กรณีขาดอัตรา/ไม่สามารถจัดพนักงานทดแทน ปรับ 1,000 บาท/คน/จุด/วัน",
+                  "weight": 20,
+                  "sla": "จัดพนักงานทดแทนได้ทันที โดยไม่ขาดอัตรา กรณีพนักงาน ขาด/ลาฉุกเฉิน",
+                  "rubric": {
+                        "5": "จัดให้มีพนักงานครบ 100% ตาม TOR สามารถจัดเตรียมพนักงานทดแทนได้ทันทีเมื่อมีการลา/ขาด",
+                        "4": "ขาดกำลังพล 1 จุด / เดือน และจัดเตรียมพนักงานทดแทนได้ภายในวันเดียวกัน",
+                        "3": "ขาดกำลังพล 2 จุด หรือจัดเตรียมพนักงานทดแทนช้ากว่า 1 วัน",
+                        "2": "ขาดกำลังพล 3 จุด หรือไม่สามารถจัดทดแทนได้",
+                        "1": "ขาดกำลังพล มากกว่า 3 จุด ติดต่อกันตั้งแต่ 2 วันขึ้นไป ส่งผลต่อการปฏิบัติงาน"
+                  }
+            },
+            {
+                  "id": "cleaning-2",
+                  "no": 2,
+                  "title": "การปฏิบัติงานครบถ้วน ถูกต้อง ตรงตามขอบเขตงาน",
+                  "detail": "1. ตรวจสอบคุณภาพงานทำความสะอาดพื้นที่ และความครบถ้วนของงานตาม TOR\n2. ติดตามงาน การประสานงาน และการดำเนินงานให้แล้วเสร็จตามแผนงานที่กำหนด\n3. มีการใช้น้ำยาถูกประเภท ตาม SDS และมาตรฐาน\n4. มีการเตรียมวัสดุอุปกรณ์ครบถ้านตามที่ระบุใน TOR\nหมายเหตุ: - กรณีดำเนินการได้ต่ำกว่า 100% ของแผนงานหลักประจำเดือน ปรับ 10% ของค่าจ้างรายเดือน\n- หากวัสดุอุปกรณ์ไม่ครบถ้วน ปรับอัตรา 500 บาท/รายการ/วัน นับถัดจากวันที่ตรวจพบจนถึงวันที่มีวัสดุอุปกรณ์ตามรายการครบถ้วน (กรณีไม่ดำเนินการแก้ไขภายใน 7 วัน)",
+                  "weight": 20,
+                  "sla": "1. รายงานความคืบหน้างานสำคัญภายใน 1 วันทำการ หลังได้รับมอบหมายจาก EnCo\n2. หากวัสดุอุปกรณ์ตาม ส่วนที่ 2 ข้อ 22.22 และ 22.23 ไม่ครบถ้วน หรือ ไม่เพียงพอต่อการใช้งาน หรือ หมดอายุ หรือ ชำรุดเสียหาย ไม่สามารถใช้งานได้ ให้ผู้ค้าดำเนินการแก้ไขภายใน 7 วัน",
+                  "rubric": {
+                        "5": "ปฏิบัติงานครบถ้วนตาม TOR ทุกรายการ",
+                        "4": "มีงานบกพร่อง 1 รายการ / เดือน และสามารถแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีงานบกพร่อง 2-3 รายการ หรือติดตามงานล่าช้าเล็กน้อย",
+                        "2": "มีงานบกพร่องซ้ำ มากกว่า 3 รายการ หรืองานไม่แล้วเสร็จตามแผน",
+                        "1": "ละเลยหน้าที่หลัก หรืองานบกพร่องส่งผลต่อองค์กร มีค่าปรับ 1,000 บาท / ครั้ง"
+                  }
+            },
+            {
+                  "id": "cleaning-3",
+                  "no": 3,
+                  "title": "การจัดส่งเอกสารรายเดือนครบถ้วนและตรงเวลา",
+                  "detail": "1. ตรวจสอบการจัดส่งหนังสือส่งมอบงาน รายงานผลการปฏิบัติงาน รายงานการเข้าปฏิบัติงาน ใบแจ้งหนี้ และเอกสารอื่นๆ ภายในระยะเวลาที่กำหนด\n2. มีการจัดส่งเอกสาร Check Sheet ครบถ้วน\n3. หากมีการแจ้งให้ดำเนินการแก้ไขเอกสาร สามารถแก้ไขและจัดส่งภายใน 1 สัปดาห์\nหมายเหตุ: ส่งเอกสารล่าช้าปรับ 500 บาท / วัน",
+                  "weight": 15,
+                  "sla": "1. ส่งเอกสารรายเดือน ภายในวันที่ 5 ของเดือนถัดไป",
+                  "rubric": {
+                        "5": "ส่งเอกสารรายเดือนครบ ถูกต้อง และตรงตามกำหนดทุกครั้ง (ไม่เกินวันที่ 5 ของทุกเดือน)",
+                        "4": "ส่งล่าช้า 1 วัน หรือมีข้อแก้ไขเล็กน้อย 1 ครั้ง / เดือน",
+                        "3": "ส่งล่าช้า 2-3 วัน หรือเอกสารไม่ครบบางรายการ",
+                        "2": "ส่งล่าช้า มากกว่า 3 วัน หรือเอกสารขาดหลายรายการ",
+                        "1": "ไม่ส่งเอกสาร หรือเอกสารผิดพลาดจนดำเนินการต่อไม่ได้ มีค่าปรับ 500 บาท / วัน"
+                  }
+            },
+            {
+                  "id": "cleaning-4",
+                  "no": 4,
+                  "title": "การควบคุมระเบียบวินัยพนักงานและการปฏิบัติตามกฎ EnCo",
+                  "detail": "1. ตรวจสอบการแต่งกายให้เรียบร้อย และติดบัตรพนักงานถูกต้องตามกฎระเบียบ\n2. พนักงานมีความประพฤติดี พูดจาสุภาพ และการไม่มีข้อร้องเรียนด้านวินัย\n3. พนักงานผ่านการอบรมครบถ้วนตาม TOR\nหมายเหตุ: ฝ่าฝืนกฎระเบียบ หรือลงเวลาปฏิบัติงานแทนกัน ปรับตาม TOR",
+                  "weight": 15,
+                  "sla": "1. แก้ไขพฤติกรรมหรือวินัยภายใน 1 วันทำการ หลังได้รับแจ้งหรือข้อร้องเรียน",
+                  "rubric": {
+                        "5": "การแต่งกายเรียบร้อย ควบคุมวินัยได้ดี ไม่มีข้อสังเกต/ข้อร้องเรียน และลงเวลาเข้า-ออกถูกต้องทุกวัน",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีข้อร้องเรียนด้านวินัย 1-2 ครั้ง และแก้ไขได้ภายในเดือน",
+                        "2": "มีข้อร้องเรียนซ้ำ มากกว่า 2 ครั้ง หรือพบการลงเวลาแทนกัน",
+                        "1": "ฝ่าฝืนระเบียบสำคัญ หรือไม่ดำเนินการแก้ไขตามที่แจ้ง ให้ปรับตาม TOR"
+                  }
+            },
+            {
+                  "id": "cleaning-5",
+                  "no": 5,
+                  "title": "การปฏิบัติตามข้อกำหนดด้าน Safety (เครื่องมือ อุปกรณ์ \nและสารเคมี) / Security / PDPA",
+                  "detail": "1. ตรวจสอบการปฏิบัติตามข้อกำหนดด้านความปลอดภัย อาชีวอนามัย สิ่งแวดล้อม \n2. ไม่มีอุบัติเหตุจากการทำงาน\n3. มีการสวมใส่อุปกรณ์ PPE ครบถ้วนทุกครั้งที่ปฏิบัติงาน\n4. มีการรักษาข้อมูลส่วนบุคคลตามข้อกำหนดของ EnCo\nหมายเหตุ: 1. ไม่ปฏิบัติตามข้อกำหนดด้านความปลอดภัย ปรับตาม TOR\n2. กรณีเกิดเหตุจากความประมาท เสียค่าปรับตามความเสียหายจริง",
+                  "weight": 15,
+                  "sla": "แจ้งเหตุทันทีเมื่อพบเหตุ และส่งรายงานสรุปภายใน 24 ชั่วโมง",
+                  "rubric": {
+                        "5": "ปฏิบัติตามข้อกำหนด Safety / Security / PDPA ครบถ้วน ไม่มีข้อบกพร่อง",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีข้อบกพร่อง 2-3 ครั้ง แต่แก้ไขได้ภายในเดือน",
+                        "2": "มีข้อบกพร่องซ้ำ มากกว่า 3 ครั้ง หรือกระทบความปลอดภัยพื้นที่",
+                        "1": "ละเมิดข้อกำหนด PDPA หรือ Safety อย่างร้ายแรง ให้ปรับตาม TOR"
+                  }
+            },
+            {
+                  "id": "cleaning-6",
+                  "no": 6,
+                  "title": "การตอบสนอง แก้ไขปัญหา และประสานงานกับ EnCo",
+                  "detail": "1. ตรวจสอบความรวดเร็วในการตอบสนองต่อการแก้ไขปัญหา และการประสานงานกับผู้ควบคุมงานของ EnCo ได้อย่างมีประสิทธิภาพ\n2. มีการติดตามแก้ไขข้อร้องเรียน การรายงานสถานการณ์ครบถ้วน\nหมายเหตุ: กรณีไม่แก้ไขตามการแจ้งเตือน อาจพิจารณาค่าปรับ หรือบอกเลิกสัญญา",
+                  "weight": 15,
+                  "sla": "1. ข้อร้องเรียนทั่วไป: ดำเนินการแก้ไขภายใน 24 ชั่วโมง\n2. ข้อร้องเรียนเร่งด่วนด้านสุขอนามัย/ห้องน้ำ: ดำเนินการแก้ไขได้ทันที",
+                  "rubric": {
+                        "5": "ติดตามและประสานงานได้ดี ตอบสนองต่อสถานการณ์อย่างรวดเร็ว แก้ไขปัญหาครบถ้วน และรายงานสถานการณ์ชัดเจนทุกครั้ง",
+                        "4": "ตอบสนองช้ากว่ากำหนด 1 ครั้ง / เดือน",
+                        "3": "ตอบสนองช้า 2-3 ครั้ง หรือต้องติดตามเพิ่ม",
+                        "2": "ตอบสนองช้า มากกว่า 3 ครั้ง หรือรายงานไม่ครบถ้วน",
+                        "1": "ไม่ตอบสนองต่อการแจ้งเตือน อาจพิจารณาค่าปรับ หรือบอกเลิกสัญญา"
+                  }
+            }
+      ],
+      "security": [
+            {
+                  "id": "security-1",
+                  "no": 1,
+                  "title": "การจัดกำลังพลครบถ้วนตาม TOR และแผนงาน",
+                  "detail": "1. ตรวจสอบการเข้าปฏิบัติประจำวันงานของพนักงานประจำพื้นที่ครบตามจำนวนที่กำหนด \n2. จัดให้มีพนักงานสำรองเพียงพอ หากมีการลา ขาด หรือหยุดงาน สามารถปฏิบัติงานทดแทนได้ทันที โดยไม่มีผลกระทบต่อการดำเนินงาน\n3. ตรวจสอบการลงเวลาปฏิบัติงาน และการปฏิบัติตามกฎระเบียบพื้นที่อย่างเคร่งครัด\nหมายเหตุ: กรณีขาดอัตรา และไม่สามารถจัดพนักงานทดแทน \nปรับ 2,000 บาท/คน/จุด/ผลัด",
+                  "weight": 20,
+                  "sla": "1. จัดให้มีพนักงานสำรองที่ผ่านการอนุมัติจาก EnCo เข้าปฏิบัติงานทดแทนได้ทันทีเมื่อมีบุคลากรลา \n2. กรณีมีการเปลี่ยนแปลงบุคลากร ผู้ค้าจะต้องส่งข้อมูลข้างต้นให้ EnCo ล่วงหน้า 3 วัน ก่อนที่บุคลากรของผู้ค้าเข้าปฏิบัติงาน\n3. หากขาดจุด มีอัตราค่าปรับ  2,000 บาท/คน/จุด/ผลัด",
+                  "rubric": {
+                        "5": "จัดให้มีพนักงานครบ 100% ตาม TOR สามารถจัดเตรียมพนักงานทดแทนได้ทันทีเมื่อมีการลา/ขาด",
+                        "4": "ขาดกำลังพล 1 จุด / เดือน และจัดเตรียมพนักงานทดแทนได้ภายในวันเดียวกัน",
+                        "3": "ขาดกำลังพล 2 จุด หรือจัดเตรียมพนักงานทดแทนช้ากว่า 1 วัน",
+                        "2": "ขาดกำลังพล 3 จุด หรือไม่สามารถจัดทดแทนได้",
+                        "1": "ขาดกำลังพล มากกว่า 3 จุด ติดต่อกันตั้งแต่ 2 วันขึ้นไป ส่งผลต่อการปฏิบัติงาน"
+                  }
+            },
+            {
+                  "id": "security-2",
+                  "no": 2,
+                  "title": "การปฏิบัติงานครบถ้วน ถูกต้อง ตรงตามขอบเขตงาน",
+                  "detail": "1. ดูแลรักษาความปลอดภัยและควบคุมการเข้า-ออกพื้นที่ ผวม. ตลอด 24 ชั่วโมง และความครบถ้วนของงานตาม TOR\n2. บริหารจัดการเหตุฉุกเฉินและงานด้านความปลอดภัย\n3. จัดการและพัฒนาบุคลากรพร้อมรายงานผลการดำเนินงาน\nหมายเหตุ: กรณีปฏิบัติงานไม่ครบหรือเกิดข้อบกพร่อง ปรับ 10% จากค่าจ้างต่อเดือน",
+                  "weight": 20,
+                  "sla": "1. รายงานความคืบหน้างานสำคัญภายใน 1 วันทำการ หลังได้รับมอบหมายจาก EnCo",
+                  "rubric": {
+                        "5": "ปฏิบัติงานครบถ้วนตาม TOR ทุกรายการ",
+                        "4": "มีงานบกพร่อง 1 รายการ / เดือน และสามารถแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีงานบกพร่อง 2-3 รายการ หรือติดตามงานล่าช้าเล็กน้อย",
+                        "2": "มีงานบกพร่องซ้ำ มากกว่า 3 รายการ หรืองานไม่แล้วเสร็จตามแผน",
+                        "1": "ละเลยหน้าที่หลัก หรืองานบกพร่องส่งผลต่อองค์กร มีค่าปรับ 1,000 บาท / ครั้ง"
+                  }
+            },
+            {
+                  "id": "security-3",
+                  "no": 3,
+                  "title": "การจัดส่งเอกสารรายเดือนครบถ้วนและตรงเวลา",
+                  "detail": "1. จัดส่งหนังสือส่งมอบงาน รายงานผลการปฏิบัติงาน รายงานการเข้าปฏิบัติงาน ใบแจ้งหนี้ และเอกสารอื่นๆ ภายในระยะเวลาที่กำหนด\n2. มีการจัดส่งเอกสาร Check Sheet ครบถ้วน\n3. หากมีการแจ้งให้ดำเนินการแก้ไขเอกสาร สามารถแก้ไขและจัดส่งภายใน 1 สัปดาห์\nหมายเหตุ: ส่งเอกสารล่าช้าปรับ 500 บาท / วัน",
+                  "weight": 15,
+                  "sla": "1. ส่งเอกสารรายเดือน ภายในวันที่ 5 ของเดือนถัดไป",
+                  "rubric": {
+                        "5": "ส่งเอกสารรายเดือนครบ ถูกต้อง และตรงตามกำหนดทุกครั้ง (ไม่เกินวันที่ 5 ของทุกเดือน)",
+                        "4": "ส่งล่าช้า 1 วัน หรือมีข้อแก้ไขเล็กน้อย 1 ครั้ง / เดือน",
+                        "3": "ส่งล่าช้า 2-3 วัน หรือเอกสารไม่ครบบางรายการ",
+                        "2": "ส่งล่าช้า มากกว่า 3 วัน หรือเอกสารขาดหลายรายการ",
+                        "1": "ไม่ส่งเอกสาร หรือเอกสารผิดพลาดจนดำเนินการต่อไม่ได้ มีค่าปรับ 500 บาท / วัน"
+                  }
+            },
+            {
+                  "id": "security-4",
+                  "no": 4,
+                  "title": "การควบคุมระเบียบวินัยพนักงานและการปฏิบัติตามกฎ EnCo",
+                  "detail": "1. ตรวจสอบการแต่งกายให้เรียบร้อย และติดบัตรพนักงานถูกต้องตามกฎระเบียบ\n2. พนักงานมีความประพฤติดี พูดจาสุภาพ และการไม่มีข้อร้องเรียนด้านวินัย\n3. พนักงานผ่านการอบรมครบถ้วนตาม TOR\nหมายเหตุ: ฝ่าฝืนกฎระเบียบ หรือลงเวลาปฏิบัติงานแทนกัน ปรับอัตราละ 1,000 บาท/คน/ครั้งที่ตรวจพบ และส่งบุคลากรของผู้ค้าคนดังกล่าวกลับบริษัท (ไม่กลับมาอีกและหาคนทดแทน)",
+                  "weight": 15,
+                  "sla": "1. แก้ไขพฤติกรรมหรือวินัยภายใน 1 วันทำการ หลังได้รับแจ้งหรือข้อร้องเรียน",
+                  "rubric": {
+                        "5": "การแต่งกายเรียบร้อย ควบคุมวินัยได้ดี ไม่มีข้อสังเกต/ข้อร้องเรียน และลงเวลาเข้า-ออกถูกต้องทุกวัน",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีข้อร้องเรียนด้านวินัย 1-2 ครั้ง และแก้ไขได้ภายในเดือน",
+                        "2": "มีข้อร้องเรียนซ้ำ มากกว่า 2 ครั้ง หรือพบการลงเวลาแทนกัน",
+                        "1": "ฝ่าฝืนระเบียบสำคัญ หรือไม่ดำเนินการแก้ไขตามที่แจ้ง ให้ปรับตาม TOR"
+                  }
+            },
+            {
+                  "id": "security-5",
+                  "no": 5,
+                  "title": "การปฏิบัติตามข้อกำหนดด้าน Safety (เครื่องมือ อุปกรณ์ \nและสารเคมี) / Security / PDPA",
+                  "detail": "1. ตรวจสอบการปฏิบัติตามข้อกำหนดด้านความปลอดภัย อาชีวอนามัย สิ่งแวดล้อม \n2. ไม่มีอุบัติเหตุจากการทำงาน\n3. มีการสวมใส่อุปกรณ์ PPE ครบถ้วนทุกครั้งที่ปฏิบัติงาน\n4. มีการรักษาข้อมูลส่วนบุคคลตามข้อกำหนดของ EnCo\nหมายเหตุ: 1. ไม่ปฏิบัติตามข้อกำหนดด้านความปลอดภัย ปรับตาม TOR\n2. กรณีเกิดเหตุจากความประมาท เสียค่าปรับตามความเสียหายจริง",
+                  "weight": 15,
+                  "sla": "1. รายงานเหตุการณ์ด้านความไม่ปลอดภัย หรือหากมีการละเมิด PDPA ภายใน 24 ชั่วโมง",
+                  "rubric": {
+                        "5": "ปฏิบัติตามข้อกำหนด Safety / Security / PDPA ครบถ้วน ไม่มีข้อบกพร่อง",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีข้อบกพร่อง 2-3 ครั้ง แต่แก้ไขได้ภายในเดือน",
+                        "2": "มีข้อบกพร่องซ้ำ มากกว่า 3 ครั้ง หรือกระทบความปลอดภัยพื้นที่",
+                        "1": "ละเมิดข้อกำหนด PDPA หรือ Safety อย่างร้ายแรง ให้ปรับตาม TOR"
+                  }
+            },
+            {
+                  "id": "security-6",
+                  "no": 6,
+                  "title": "การตอบสนอง แก้ไขปัญหา และประสานงานกับ EnCo",
+                  "detail": "1. ตรวจสอบความรวดเร็วในการตอบสนองต่อการแก้ไขปัญหา และการประสานงานกับผู้ควบคุมงานของ EnCo ได้อย่างมีประสิทธิภาพ\n2. มีการติดตามแก้ไขข้อร้องเรียน การรายงานสถานการณ์ครบถ้วน\nหมายเหตุ: กรณีไม่แก้ไขตามการแจ้งเตือน อาจพิจารณาค่าปรับ \nหรือบอกเลิกสัญญา",
+                  "weight": 15,
+                  "sla": "1. ตอบสนองต่อการแจ้งปัญหาภายใน 24 ชั่วโมง\n2. รายงานความคืบหน้าสถานการณ์ภายใน 24 ชั่วโมง",
+                  "rubric": {
+                        "5": "ติดตามและประสานงานได้ดี ตอบสนองต่อสถานการณ์อย่างรวดเร็ว แก้ไขปัญหาครบถ้วน และรายงานสถานการณ์ชัดเจนทุกครั้ง",
+                        "4": "ตอบสนองช้ากว่ากำหนด 1 ครั้ง / เดือน",
+                        "3": "ตอบสนองช้า 2-3 ครั้ง หรือต้องติดตามเพิ่ม",
+                        "2": "ตอบสนองช้า มากกว่า 3 ครั้ง หรือรายงานไม่ครบถ้วน",
+                        "1": "ไม่ตอบสนองต่อการแจ้งเตือน อาจพิจารณาค่าปรับ หรือบอกเลิกสัญญา"
+                  }
+            }
+      ],
+      "landscape": [
+            {
+                  "id": "landscape-1",
+                  "no": 1,
+                  "title": "การจัดกำลังพลครบถ้วนตาม TOR และแผนงาน",
+                  "detail": "1. ตรวจสอบการเข้าปฏิบัติประจำวันงานของพนักงานประจำพื้นที่ครบตามจำนวนที่กำหนด \n2. จัดให้มีพนักงานสำรองเพียงพอ หากมีการลา ขาด หรือหยุดงาน สามารถปฏิบัติงานทดแทนได้ทันที โดยไม่มีผลกระทบต่อการดำเนินงาน\n3. ตรวจสอบการลงเวลาปฏิบัติงาน และการปฏิบัติตามกฎระเบียบพื้นที่อย่างเคร่งครัด\nหมายเหตุ: กรณีขาดอัตรา และไม่สามารถจัดพนักงานทดแทน \nปรับ 1,000 บาท / จุด / วัน",
+                  "weight": 20,
+                  "sla": "- จัดพนักงานทดแทนได้ทันที โดยไม่ขาดอัตรา กรณีพนักงาน ขาด/ลาฉุกเฉิน\n- รักษากำลังพลประจำวันให้ครบตามจำนวนที่กำหนดใน TOR ตลอดระยะเวลาสัญญา",
+                  "rubric": {
+                        "5": "จัดให้มีพนักงานครบ 100% ตาม TOR สามารถจัดเตรียมพนักงานทดแทนได้ทันทีเมื่อมีการลา/ขาด",
+                        "4": "ขาดกำลังพล 1 จุด / เดือน และจัดเตรียมพนักงานทดแทนได้ภายในวันเดียวกัน",
+                        "3": "ขาดกำลังพล 2 จุด หรือจัดเตรียมพนักงานทดแทนช้ากว่า 1 วัน",
+                        "2": "ขาดกำลังพล 3 จุด หรือไม่สามารถจัดทดแทนได้",
+                        "1": "ขาดกำลังพล มากกว่า 3 จุด ติดต่อกันตั้งแต่ 2 วันขึ้นไป ส่งผลต่อการปฏิบัติงาน"
+                  }
+            },
+            {
+                  "id": "landscape-2",
+                  "no": 2,
+                  "title": "การปฏิบัติงานครบถ้วน ถูกต้อง ตรงตามขอบเขตงาน",
+                  "detail": "1. ดูแลและบำรุงรักษางานภูมิทัศน์โดยรวม และความครบถ้วนของงานตาม TOR\n2. ติดตามงาน การประสานงาน และการดำเนินงานให้แล้วเสร็จตามแผนงานที่กำหนด\n3. บริหารจัดการต้นไม้และงานด้านพืชสวนอย่างมืออาชีพ\n4. มีการจัด Daily Safety Talk ก่อนเริ่มปฏิบัติงาน\n5. วัสดุ อุปกรณ์ และ PPE พร้อมใช้งานตลอดสัญญา\nหมายเหตุ: - กรณีปฏิบัติงานไม่ครบหรือเกิดข้อบกพร่อง ปรับ 10% จากค่าจ้างต่อเดือน\n- หากวัสดุอุปกรณ์ไม่ครบถ้วน ปรับอัตรา 500 บาท/รายการ/วัน นับถัดจากวันที่ตรวจพบจนถึงวันที่มีวัสดุอุปกรณ์ตามรายการครบถ้วน (กรณีไม่ดำเนินการแก้ไขภายใน 7 วัน)",
+                  "weight": 20,
+                  "sla": "- งานเร่งด่วนต้องเข้าปฏิบัติงานภายใน 3 ชั่วโมงหลังได้รับแจ้งจาก EnCo\n- รายงานความผิดปกติหรือความเสียหายภายใน 1 วัน\n- จัดเตรียมวัสดุ อุปกรณ์ เครื่องมือ และ PPE ตามที่กำหนดใน TOR ครบถ้วน เพียงพอ และพร้อมใช้งานตลอดระยะเวลาสัญญา",
+                  "rubric": {
+                        "5": "ปฏิบัติงานครบถ้วนตาม TOR ทุกรายการ",
+                        "4": "มีงานบกพร่อง 1 รายการ / เดือน และสามารถแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีงานบกพร่อง 2-3 รายการ หรือติดตามงานล่าช้าเล็กน้อย",
+                        "2": "มีงานบกพร่องซ้ำ มากกว่า 3 รายการ หรืองานไม่แล้วเสร็จตามแผน",
+                        "1": "ละเลยหน้าที่หลัก หรืองานบกพร่องส่งผลต่อองค์กร มีค่าปรับ 1,000 บาท / ครั้ง"
+                  }
+            },
+            {
+                  "id": "landscape-3",
+                  "no": 3,
+                  "title": "การจัดส่งเอกสารรายเดือนครบถ้วนและตรงเวลา",
+                  "detail": "1. ตรวจสอบการจัดส่งหนังสือส่งมอบงาน รายงานผลการปฏิบัติงาน รายงานการเข้าปฏิบัติงาน ใบแจ้งหนี้ และเอกสารอื่นๆ ภายในระยะเวลาที่กำหนด\n2. มีการจัดส่งเอกสาร Check Sheet ครบถ้วน\n3. หากมีการแจ้งให้ดำเนินการแก้ไขเอกสาร สามารถแก้ไขและจัดส่งภายใน 1 สัปดาห์\nหมายเหตุ: ส่งเอกสารล่าช้าปรับ 500 บาท / วัน",
+                  "weight": 15,
+                  "sla": "- ส่งเอกสารรายเดือน ภายในวันที่ 5 ของเดือนถัดไป",
+                  "rubric": {
+                        "5": "ส่งเอกสารรายเดือนครบ ถูกต้อง และตรงตามกำหนดทุกครั้ง (ไม่เกินวันที่ 5 ของทุกเดือน)",
+                        "4": "ส่งล่าช้า 1 วัน หรือมีข้อแก้ไขเล็กน้อย 1 ครั้ง / เดือน",
+                        "3": "ส่งล่าช้า 2-3 วัน หรือเอกสารไม่ครบบางรายการ",
+                        "2": "ส่งล่าช้า มากกว่า 3 วัน หรือเอกสารขาดหลายรายการ",
+                        "1": "ไม่ส่งเอกสาร หรือเอกสารผิดพลาดจนดำเนินการต่อไม่ได้ มีค่าปรับ 500 บาท / วัน"
+                  }
+            },
+            {
+                  "id": "landscape-4",
+                  "no": 4,
+                  "title": "การควบคุมระเบียบวินัยพนักงานและการปฏิบัติตามกฎ EnCo",
+                  "detail": "1. ตรวจสอบการแต่งกายให้เรียบร้อย และติดบัตรพนักงานถูกต้องตามกฎระเบียบ\n2. พนักงานมีความประพฤติดี พูดจาสุภาพ และการไม่มีข้อร้องเรียนด้านวินัย\n3. พนักงานผ่านการอบรมครบถ้วนตาม TOR\nหมายเหตุ: ฝ่าฝืนกฎระเบียบ หรือลงเวลาปฏิบัติงานแทนกัน ปรับตาม TOR",
+                  "weight": 15,
+                  "sla": "- ดำเนินการแก้ไขและรายงานผลการดำเนินการภายใน 1 วันทำการหลังได้รับแจ้ง",
+                  "rubric": {
+                        "5": "การแต่งกายเรียบร้อย ควบคุมวินัยได้ดี ไม่มีข้อสังเกต/ข้อร้องเรียน และลงเวลาเข้า-ออกถูกต้องทุกวัน",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีข้อร้องเรียนด้านวินัย 1-2 ครั้ง และแก้ไขได้ภายในเดือน",
+                        "2": "มีข้อร้องเรียนซ้ำ มากกว่า 2 ครั้ง หรือพบการลงเวลาแทนกัน",
+                        "1": "ฝ่าฝืนระเบียบสำคัญ หรือไม่ดำเนินการแก้ไขตามที่แจ้ง ให้ปรับตาม TOR"
+                  }
+            },
+            {
+                  "id": "landscape-5",
+                  "no": 5,
+                  "title": "การปฏิบัติตามข้อกำหนดด้าน Safety (เครื่องมือ อุปกรณ์ \nและสารเคมี) / Security / PDPA",
+                  "detail": "1. ตรวจสอบการปฏิบัติตามข้อกำหนดด้านความปลอดภัย อาชีวอนามัย สิ่งแวดล้อม \n2. ไม่มีอุบัติเหตุจากการทำงาน\n3. มีการสวมใส่อุปกรณ์ PPE ครบถ้วนทุกครั้งที่ปฏิบัติงาน\n4. มีการรักษาข้อมูลส่วนบุคคลตามข้อกำหนดของ EnCo\nหมายเหตุ: 1. ไม่ปฏิบัติตามข้อกำหนดด้านความปลอดภัย ปรับตาม TOR\n2. กรณีเกิดเหตุจากความประมาท เสียค่าปรับตามความเสียหายจริง",
+                  "weight": 15,
+                  "sla": "- แจ้งเหตุด้านความปลอดภัย อุบัติเหตุ หรือการละเมิดข้อมูลส่วนบุคคลแก่ EnCo ทันทีเมื่อพบเหตุ",
+                  "rubric": {
+                        "5": "ปฏิบัติตามข้อกำหนด Safety / Security / PDPA ครบถ้วน ไม่มีข้อบกพร่อง",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ภายในวันเดียวกัน",
+                        "3": "มีข้อบกพร่อง 2-3 ครั้ง แต่แก้ไขได้ภายในเดือน",
+                        "2": "มีข้อบกพร่องซ้ำ มากกว่า 3 ครั้ง หรือกระทบความปลอดภัยพื้นที่",
+                        "1": "ละเมิดข้อกำหนด PDPA หรือ Safety อย่างร้ายแรง ให้ปรับตาม TOR"
+                  }
+            },
+            {
+                  "id": "landscape-6",
+                  "no": 6,
+                  "title": "การตอบสนอง แก้ไขปัญหา และประสานงานกับ EnCo",
+                  "detail": "1. ตรวจสอบความรวดเร็วในการตอบสนองต่อการแก้ไขปัญหา และการประสานงานกับผู้ควบคุมงานของ EnCo ได้อย่างมีประสิทธิภาพ\n2. มีการติดตามแก้ไขข้อร้องเรียน การรายงานสถานการณ์ครบถ้วน\nหมายเหตุ: กรณีไม่แก้ไขตามการแจ้งเตือน อาจพิจารณาค่าปรับ หรือบอกเลิกสัญญา",
+                  "weight": 15,
+                  "sla": "- งานเร่งด่วนเข้าดำเนินการภายใน 3 ชั่วโมงหลังได้รับแจ้ง\n- กรณีข้อร้องเรียนหรือปัญหาการปฏิบัติงาน ให้ชี้แจงและเสนอแนวทางแก้ไขภายใน 1 วันทำการ",
+                  "rubric": {
+                        "5": "ติดตามและประสานงานได้ดี ตอบสนองต่อสถานการณ์อย่างรวดเร็ว แก้ไขปัญหาครบถ้วน และรายงานสถานการณ์ชัดเจนทุกครั้ง",
+                        "4": "ตอบสนองช้ากว่ากำหนด 1 ครั้ง / เดือน",
+                        "3": "ตอบสนองช้า 2-3 ครั้ง หรือต้องติดตามเพิ่ม",
+                        "2": "ตอบสนองช้า มากกว่า 3 ครั้ง หรือรายงานไม่ครบถ้วน",
+                        "1": "ไม่ตอบสนองต่อการแจ้งเตือน อาจพิจารณาค่าปรับ หรือบอกเลิกสัญญา"
+                  }
+            }
+      ],
+      "pest": [
+            {
+                  "id": "pest-1",
+                  "no": 1,
+                  "title": "การเข้าปฎิบัติงานบริการตามแผน",
+                  "detail": "เข้าปฏิบัติงานครบตามแผน PM / Inspection ที่กำหนด\nหมายเหตุ: ไม่เข้าทำบริการ หรือ ตรวจติดตาม ตามแผนงาน ปรับ 500 บาท ต่อวัน",
+                  "weight": 20,
+                  "sla": "- เข้าปฏิบัติงาน PM และ QC ครบตามแผนงาน 100%\n- แจ้งยืนยันกำหนดการล่วงหน้าไม่น้อยกว่า 5 วัน\n- กรณีไม่สามารถเข้าปฏิบัติงานได้ ต้องแจ้ง EnCo ล่วงหน้าไม่น้อยกว่า 7 วัน",
+                  "rubric": {
+                        "5": "เข้าปฏิบัติงาน PM/Inspection ครบ 100% ตามแผนที่กำหนด",
+                        "4": "เข้าปฏิบัติงานครบ ล่าช้า ≤1 ครั้ง/เดือน และแจ้งล่วงหน้า",
+                        "3": "ขาด/ล่าช้า 2-3 ครั้ง แต่จัดทดแทนได้ภายในรอบเดือน",
+                        "2": "ขาด/ล่าช้า >3 ครั้ง หรือไม่จัดทดแทนทันทีในรอบเดือน",
+                        "1": "ไม่เข้าปฏิบัติงานตามแผน PM โดยไม่มีการแจ้งหรือทดแทน"
+                  }
+            },
+            {
+                  "id": "pest-2",
+                  "no": 2,
+                  "title": "ประสิทธิภาพการควบคุมแมลงและสัตว์รบกวน",
+                  "detail": "จำนวน Complaint / การพบการระบาด / \nความต่อเนื่องของผลควบคุม\nหมายเหตุ: กรณีผู้ค้าไม่เข้าดำเนินการแก้ไขปัญหาที่เกิดจากแมลง หรือสัตว์รบกวนชนิดใดชนิดหนึ่ง ตามสัญญาจ้าง ภายใน 2 วัน นับถัดจากวันที่ได้รับแจ้งจาก EnCo, EnCo สงวนสิทธิปรับ 2,000 บาทต่อวัน",
+                  "weight": 25,
+                  "sla": "- ตอบสนอง Complaint ภายใน 2 ชั่วโมง \n- กรณีพบแมลงและสัตว์รบกวน แก้ปัญหาพร้อมหาวิธีป้องกันที่หน้างานได้ ภายใน 24 ชั่วโมงหลังจากได้รับแจ้ง",
+                  "rubric": {
+                        "5": "ไม่พบการระบาด ไม่มี Complaint ด้านแมลงและสัตว์พาหะตลอดเดือน",
+                        "4": "มี Complaint ≤1 ครั้ง และแก้ไขได้ภายในกำหนด",
+                        "3": "มี Complaint 2-3 ครั้ง หรือพบการระบาดเล็กน้อยแต่ควบคุมได้",
+                        "2": "มี Complaint >3 ครั้ง หรือพบการระบาดซ้ำในจุดเดิม",
+                        "1": "พบการระบาดรุนแรง หรือ Complaint จากหน่วยงานภายนอก"
+                  }
+            },
+            {
+                  "id": "pest-3",
+                  "no": 3,
+                  "title": "การตอบสนองต่อการแก้ไขปัญหา",
+                  "detail": "เข้าดำเนินการหลังได้รับแจ้ง\nหมายเหตุ: กรณีผู้ค้าไม่เข้าดำเนินการแก้ไขปัญหาที่เกิดจากแมลง หรือสัตว์รบกวนชนิดใดชนิดหนึ่ง ตามสัญญาจ้าง ภายใน 2 วัน นับถัดจากวันที่ได้รับแจ้งจาก EnCo, EnCo สงวนสิทธิปรับ 2,000 บาทต่อวัน",
+                  "weight": 20,
+                  "sla": "- กรณีเร่งด่วน: เข้าดำเนินการภายใน 24 ชั่วโมงหลังได้รับแจ้งจาก EnCo\n- กรณีทั่วไป: ดำเนินการตามแผนงานหรือวันนัดหมายที่ตกลงร่วมกัน",
+                  "rubric": {
+                        "5": "เข้าดำเนินการแก้ไขทันทีภายในเวลาที่กำหนด ทุกครั้ง",
+                        "4": "เข้าดำเนินการช้ากว่ากำหนดเล็กน้อย ≤1 ครั้ง/เดือน",
+                        "3": "เข้าดำเนินการช้ากว่ากำหนด 2-3 ครั้ง/เดือน",
+                        "2": "เข้าดำเนินการช้า >3 ครั้ง หรือต้องติดตามซ้ำ",
+                        "1": "ไม่เข้าดำเนินการแก้ไขหลังได้รับแจ้ง"
+                  }
+            },
+            {
+                  "id": "pest-4",
+                  "no": 4,
+                  "title": "คุณภาพเอกสารและรายงาน",
+                  "detail": "ส่งรายงานครบ ถูกต้อง ภายในกำหนด \nพร้อมรูปและผลตรวจนับ\nหมายเหตุ: ส่งเอกสารล่าช้าปรับ 500 บาท / วันนับถัดจากวันที่ครบกำหนด จนถึงวันส่งมอบงาน",
+                  "weight": 15,
+                  "sla": "ส่งรายงานบริการภายในวันที่ 5 ของเดือนถัดไป",
+                  "rubric": {
+                        "5": "ส่งรายงานครบ ถูกต้อง พร้อมรูปและผลตรวจนับ ตรงกำหนดทุกครั้ง",
+                        "4": "ส่งรายงานครบ มีข้อแก้ไขเล็กน้อย ≤1 ครั้ง",
+                        "3": "ส่งล่าช้าหรือข้อมูลไม่ครบ 2-3 ครั้ง แต่แก้ไขได้",
+                        "2": "ส่งล่าช้า/ข้อมูลผิดพลาดซ้ำ >3 ครั้ง",
+                        "1": "ไม่ส่งรายงานหรือข้อมูลผิดพลาดจนใช้งานไม่ได้"
+                  }
+            },
+            {
+                  "id": "pest-5",
+                  "no": 5,
+                  "title": "ความปลอดภัยและการปฏิบัติตามข้อกำหนด",
+                  "detail": "PPE, Chemical Control, Safety, \nการปฏิบัติตามกฎพื้นที่\nหมายเหตุ: 1. ไม่ปฏิบัติตามข้อกำหนดด้านความปลอดภัย ปรับตาม TOR\n2. กรณีเกิดเหตุจากความประมาท เสียค่าปรับตามความเสียหายจริง",
+                  "weight": 10,
+                  "sla": "- ปฏิบัติตามข้อกำหนด Safety, PPE และ Chemical Control ครบถ้วน\n- สารเคมีที่ใช้ต้องมี MSDS และขึ้นทะเบียนถูกต้อง\n- ผู้ปฏิบัติงานต้องผ่านการอบรมและได้รับอนุญาตตามกฎหมาย",
+                  "rubric": {
+                        "5": "ปฏิบัติตาม PPE, Chemical Control, Safety และกฎพื้นที่ครบถ้วน ไม่มีข้อสังเกต/ข้อร้องเรียน",
+                        "4": "มีข้อสังเกต 1 ครั้ง และแก้ไขได้ทันที",
+                        "3": "พบข้อบกพร่อง 2-3 ครั้ง และแก้ไขได้ภายในรอบเดือน",
+                        "2": "พบข้อบกพร่องซ้ำ >3 ครั้ง หรือใช้สารเคมีไม่ถูกวิธี",
+                        "1": "ฝ่าฝืนข้อกำหนดความปลอดภัย หรือเกิดอุบัติเหตุจากการใช้สารเคมี"
+                  }
+            },
+            {
+                  "id": "pest-6",
+                  "no": 6,
+                  "title": "การประสานงานและการบริการ",
+                  "detail": "การสื่อสาร ความร่วมมือ การแก้ปัญหา \nและ Feedback ผู้ใช้งาน\nหมายเหตุ: กรณีไม่แก้ไขตามการแจ้งเตือน อาจพิจารณาค่าปรับ หรือบอกเลิกสัญญา",
+                  "weight": 10,
+                  "sla": "ตอบกลับการประสานงาน การสอบถามข้อมูล หรือการร้องขอเอกสารภายใน 24 ชั่วโมงในวันทำการหลังจากได้รับเรื่อง",
+                  "rubric": {
+                        "5": "สื่อสารชัดเจน ประสานงานดี แก้ปัญหาได้ Feedback เชิงบวกจากผู้ใช้งาน",
+                        "4": "สื่อสารดี มีข้อปรับปรุง 1 ครั้ง/เดือน",
+                        "3": "สื่อสารล่าช้าหรือมีความเข้าใจคลาดเคลื่อน 2-3 ครั้ง",
+                        "2": "ต้องติดตามหลายครั้ง หรือ Feedback เชิงลบจากผู้ใช้งาน",
+                        "1": "ไม่ตอบสนองต่อการประสานงาน หรือมีข้อร้องเรียนเชิงบริการ"
+                  }
+            }
+      ],
+      "water": [
+            {
+                  "id": "water-1",
+                  "no": 1,
+                  "title": "คุณภาพน้ำบริโภค",
+                  "detail": "น้ำดื่มสะอาด ได้มาตรฐาน บรรจุภัณฑ์สมบูรณ์ ไม่มีรอยรั่ว แตก หรือหมดอายุ\nหมายเหตุ: 1. ตรวจพบสิ่งสกปรก /สิ่งแปลกปลอม /สีขุ่น ในถังน้ำซึ่งปิดสนิท(ซีล) ของผู้ขาย ปรับอัตรา 1,000 บาท/ถัง ที่ตรวจพบ\n2. กรณีคุณภาพน้ำไม่ได้มาตรฐานตามข้อกำหนดของบริษัทในกลุ่ม ปตท. ปรับ 2 เท่าของมูลค่าในการจัดส่งในเดือนนั้น ๆ",
+                  "weight": 25,
+                  "sla": "ผลตรวจคุณภาพน้ำประจำปี / ใบรับรองมาตรฐาน (มอก./อย.) ไม่หมดอายุ",
+                  "rubric": {
+                        "5": "น้ำดื่มผ่านมาตรฐาน บรรจุภัณฑ์สมบูรณ์ 100% ไม่พบสินค้าหมดอายุหรือรั่ว",
+                        "4": "พบบรรจุภัณฑ์บกพร่องเล็กน้อย ≤1 ครั้ง/เดือน และแก้ไขได้ทันที",
+                        "3": "พบปัญหาบรรจุภัณฑ์ 2-3 ครั้ง/เดือน หรือมีข้อสังเกตด้านคุณภาพ",
+                        "2": "พบปัญหาซ้ำ >3 ครั้ง/เดือน หรือน้ำไม่ผ่านมาตรฐานบางรุ่น",
+                        "1": "พบสินค้าหมดอายุ/ไม่ได้มาตรฐาน หรือได้รับการร้องเรียนจากผู้บริโภค"
+                  }
+            },
+            {
+                  "id": "water-2",
+                  "no": 2,
+                  "title": "ความครบถ้วนในการจัดส่ง",
+                  "detail": "จัดส่งครบตามจำนวน จุดส่ง\nหมายเหตุ: ส่งไม่ครบ ปรับอัตรา 100 บาท/จุด",
+                  "weight": 20,
+                  "sla": "จัดส่งตามจำนวนที่กำหนด",
+                  "rubric": {
+                        "5": "ส่งครบ 100% ตรงเวลาทุกครั้ง ไม่มีการขาดตก",
+                        "4": "ส่งครบ 100% มีคลาดเคลื่อน ≤1 ครั้ง/เดือน และแจ้งล่วงหน้า",
+                        "3": "ส่งครบ 95-99% หรือส่งล่าช้า 2-3 ครั้ง/เดือน",
+                        "2": "ส่งครบ 90-94% หรือส่งล่าช้า >3 ครั้ง/เดือน",
+                        "1": "ส่งไม่ครบต่ำกว่า 90% หรือไม่มีการแจ้งล่วงหน้า"
+                  }
+            },
+            {
+                  "id": "water-3",
+                  "no": 3,
+                  "title": "ความตรงต่อเวลาในการให้บริการ",
+                  "detail": "เข้าดำเนินงานตามเวลาที่กำหนด แจ้งประสานงานล่วงหน้าเมื่อเกิดปัญหา\nหมายเหตุ: ล่าช้าเกินกว่า 12.00 น. โดยไม่มีการแจ้ง ปรับอัตรา 2,000 บาท/วัน",
+                  "weight": 15,
+                  "sla": "เวลาเข้าปฏิบัติงานที่กำหนด: .ไม่เกิน 12:00 น. / แจ้งล่วงหน้าอย่างน้อย 2 ชั่วโมง",
+                  "rubric": {
+                        "5": "เข้าดำเนินงานตรงเวลา 100% หรือแจ้งล่วงหน้าทุกครั้ง",
+                        "4": "ล่าช้าไม่เกิน 15 นาที หรือ ≤1 ครั้ง/เดือน และมีการแจ้ง",
+                        "3": "ล่าช้า 16-30 นาที หรือ 2-3 ครั้ง/เดือน",
+                        "2": "ล่าช้า >30 นาที หรือ >3 ครั้ง/เดือน โดยไม่แจ้ง",
+                        "1": "ไม่เข้าดำเนินงานตามนัด หรือไม่มีการประสานงานใดๆ"
+                  }
+            },
+            {
+                  "id": "water-4",
+                  "no": 4,
+                  "title": "การบริหารจัดการหน้างาน",
+                  "detail": "พนักงานแต่งกายสุภาพ มีมารยาท ดูแลพื้นที่เรียบร้อย ไม่กีดขวางการใช้งาน\nหมายเหตุ: หากมีการร้องเรียนโดยผู้ใช้อาคาร จะมีหนังสือ/ บันทึกเป็นลายลักษณ์อักษรแจ้งให้ดำเนินการแก้ไข",
+                  "weight": 10,
+                  "sla": "ตอบสนองข้อร้องเรียนภายใน 24 ชั่วโมงหลังได้รับแจ้ง",
+                  "rubric": {
+                        "5": "พนักงานแต่งกายถูกต้อง มีมารยาท ดูแลพื้นที่เรียบร้อย ไม่มีข้อสังเกต/ข้อร้องเรียน",
+                        "4": "มีข้อสังเกตเล็กน้อย 1 ครั้ง และแก้ไขได้ทันที",
+                        "3": "มีข้อร้องเรียน 1 ครั้ง หรือพบปัญหาพื้นที่ 2-3 ครั้ง/เดือน",
+                        "2": "มีข้อร้องเรียน 2 ครั้ง หรือพบปัญหาซ้ำ >3 ครั้ง/เดือน",
+                        "1": "มีข้อร้องเรียนหนักจากผู้ใช้งาน หรือพฤติกรรมไม่เหมาะสม"
+                  }
+            },
+            {
+                  "id": "water-5",
+                  "no": 5,
+                  "title": "การตอบสนองและแก้ไขปัญหา",
+                  "detail": "แก้ไขปัญหา/เปลี่ยนสินค้าได้รวดเร็ว ภายในเวลาที่กำหนด\nหมายเหตุ: กรณีไม่แก้ไขตามการแจ้งเตือน อาจพิจารณาค่าปรับ หรือบอกเลิกสัญญา",
+                  "weight": 15,
+                  "sla": "ถังน้ำ/อุปกรณ์ชำรุด: เปลี่ยน/แก้ไขภายใน 24 ชั่วโมง / ตอบรับข้อร้องเรียนภายใน 24 ชั่วโมง",
+                  "rubric": {
+                        "5": "แก้ไขปัญหา/เปลี่ยนสินค้าได้ภายในเวลาที่กำหนด ทุกครั้ง",
+                        "4": "แก้ไขได้ภายในเวลา แต่ล่าช้าเล็กน้อย ≤1 ครั้ง/เดือน",
+                        "3": "แก้ไขช้ากว่ากำหนด 2-3 ครั้ง/เดือน แต่ยังดำเนินการได้",
+                        "2": "แก้ไขช้า >3 ครั้ง หรือต้องติดตามซ้ำหลายครั้ง",
+                        "1": "ไม่ดำเนินการแก้ไข หรือปฏิเสธความรับผิดชอบ"
+                  }
+            },
+            {
+                  "id": "water-6",
+                  "no": 6,
+                  "title": "เอกสารและการประสานงาน",
+                  "detail": "ส่งเอกสารครบถ้วน เช่น ใบส่งของ ใบแจ้งหนี้ รายงานต่างๆ ถูกต้องตามกำหนด\nหมายเหตุ: นำส่งใบบันทึกการจัดส่งน้ำดื่มตามจุดในแต่ละวัน เกินกว่า 17.00 น. อาจพิจารณาค่าปรับ หรือบอกเลิกสัญญา",
+                  "weight": 15,
+                  "sla": "ส่งเอกสารรายเดือนภายในวันที่ 5 ของเดือนถัดไป",
+                  "rubric": {
+                        "5": "ส่งเอกสารครบถ้วน ถูกต้อง ตรงเวลา 100% ทุกเดือน",
+                        "4": "ส่งเอกสารครบ มีข้อแก้ไขเล็กน้อย ≤1 ครั้ง/เดือน",
+                        "3": "ส่งเอกสารล่าช้า 2-3 วัน หรือมีข้อผิดพลาดที่แก้ไขได้",
+                        "2": "ส่งเอกสารล่าช้า >3 วัน หรือมีข้อผิดพลาดซ้ำ",
+                        "1": "ไม่ส่งเอกสารหรือเอกสารผิดพลาดจนไม่สามารถใช้งานได้"
+                  }
+            }
+      ]
+};
+
+    const DEFAULT_USERS = [
+      { username: "admin", password: "Admin@123", name: "System Administrator", role: "admin" },
+      { username: "evaluator", password: "Demo@123", name: "Demo Evaluator", role: "evaluator" },
+      { username: "Rawisara", password: "Password@123", name: "Rawisara Boonma", role: "admin" }
+    ];
+
+    const GRADE_RULES = [
+      { grade: "A", label: "ดีมาก", min: 90, color: "emerald" },
+      { grade: "B", label: "ดี", min: 80, color: "blue" },
+      { grade: "C", label: "พอใช้", min: 70, color: "amber" },
+      { grade: "D", label: "ปรับปรุง", min: 60, color: "orange" },
+      { grade: "E", label: "ปรับปรุงด่วน", min: 0, color: "rose" }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & FIREBASE CLOUD SYNC SETUP
+    // =========================================================================
+    const currentYear = new Date().getFullYear();
+    const currentMonthStr = new Date().toISOString().slice(0, 7);
+
+    let state = {
+      currentUser: null,
+      activePage: "dashboard",
+      dashMonth: currentMonthStr,
+      categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      criteria: JSON.parse(JSON.stringify(DEFAULT_CRITERIA)),
+      users: JSON.parse(JSON.stringify(DEFAULT_USERS)),
+      evaluations: [],
+      // Evaluation Form State
+      evalForm: {
+        categoryId: "contract",
+        vendorName: "",
+        evalDate: new Date().toISOString().slice(0, 10),
+        roundMonth: currentMonthStr,
+        scores: {},
+        comment: ""
+      }
+    };
+
+    let db = null;
+    let auth = null;
+    let firebaseUser = null;
+    let isCloudConnected = false;
+    const appId = typeof __app_id !== "undefined" ? __app_id : "vpes-ptt-innovation-v1";
+
+    // Initialize Firebase Firestore for Real-time Cross-Device Sync
+    async function initCloudSync() {
+      try {
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+          firebaseConfig = JSON.parse(__firebase_config);
+        } else if (typeof FIREBASE_CONFIG !== "undefined" && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY") {
+          firebaseConfig = FIREBASE_CONFIG;
+        }
+
+        if (!firebaseConfig) {
+          console.warn("Firebase config not found, running in standalone mode.");
+          updateCloudIndicators(false);
+          loadFromLocalStorage();
+          return;
+        }
+        const appMod = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+        const authMod = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+        const fsMod = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+        initializeApp = appMod.initializeApp;
+        getAuth = authMod.getAuth; signInAnonymously = authMod.signInAnonymously; signInWithCustomToken = authMod.signInWithCustomToken; onAuthStateChanged = authMod.onAuthStateChanged;
+        getFirestore = fsMod.getFirestore; doc = fsMod.doc; setDoc = fsMod.setDoc; getDoc = fsMod.getDoc; onSnapshot = fsMod.onSnapshot; collection = fsMod.collection;
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // RULE 3: Authenticate FIRST before any Firestore query
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        firebaseUser = auth.currentUser;
+        if (!firebaseUser) return;
+
+        isCloudConnected = true;
+        updateCloudIndicators(true);
+
+        // RULE 1: Strict public path so all devices sharing the link see identical live data
+        const configDocRef = doc(db, "artifacts", appId, "public", "data", "vpes_master", "config");
+        const evalsColRef = collection(db, "artifacts", appId, "public", "data", "vpes_evaluations");
+
+        // Ensure initial master config exists in Firestore
+        const configSnap = await getDoc(configDocRef);
+        if (!configSnap.exists()) {
+          await setDoc(configDocRef, {
+            categories: state.categories,
+            criteria: state.criteria,
+            users: state.users,
+            updatedAt: new Date().toISOString()
+          });
+        }
+
+        // Listen to Master Config changes (Users, Categories, Criteria)
+        onSnapshot(configDocRef, (snapshot) => {
+          if (snapshot.exists()) {
+            const data = snapshot.data();
+            if (Array.isArray(data.categories) && data.categories.length > 0) {
+              state.categories = data.categories;
+            }
+            if (data.criteria && typeof data.criteria === "object") {
+              state.criteria = data.criteria;
+            }
+            if (Array.isArray(data.users) && data.users.length > 0) {
+              state.users = data.users;
+            }
+            refreshAllViews();
+          }
+        }, (err) => {
+          console.error("Config snapshot error:", err);
+        });
+
+        // Listen to Evaluations Collection changes (RULE 2: Simple collection query, sort in memory)
+        onSnapshot(evalsColRef, (snapshot) => {
+          const list = [];
+          snapshot.forEach((docSnap) => {
+            list.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          // Sort newest first in JS memory
+          list.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+          state.evaluations = list;
+          refreshAllViews();
+        }, (err) => {
+          console.error("Evaluations snapshot error:", err);
+        });
+
+      } catch (error) {
+        console.error("Cloud sync initialization failed:", error);
+        updateCloudIndicators(false);
+        loadFromLocalStorage();
+      }
+    }
+
+    function updateCloudIndicators(connected) {
+      const loginStatus = document.getElementById("cloudStatusLogin");
+      const syncBadge = document.getElementById("syncBadge");
+      if (connected) {
+        if (loginStatus) loginStatus.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-300"></i> Cloud Sync Connected`;
+        if (syncBadge) syncBadge.classList.remove("hidden");
+      } else {
+        if (loginStatus) loginStatus.innerHTML = `<i class="fa-solid fa-circle-info text-amber-300"></i> Local Session Mode`;
+      }
+    }
+
+    function getWindowNameStore() {
+      try {
+        if (window.name && window.name.startsWith("VPES_STORE:")) {
+          return JSON.parse(window.name.slice("VPES_STORE:".length));
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function setWindowNameStore(key, val) {
+      try {
+        const store = getWindowNameStore();
+        if (val === null) delete store[key];
+        else store[key] = val;
+        window.name = "VPES_STORE:" + JSON.stringify(store);
+      } catch (e) {}
+    }
+
+    function safeSetLocal(key, val) {
+      setWindowNameStore(key, val);
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    function safeGetLocal(key) {
+      try {
+        const v = localStorage.getItem(key);
+        if (v !== null) return v;
+      } catch (e) {}
+      const store = getWindowNameStore();
+      return store[key] !== undefined ? store[key] : null;
+    }
+
+    function saveMasterToLocalStorage() {
+      safeSetLocal("vpes_master_config", JSON.stringify({
+        categories: state.categories,
+        criteria: state.criteria,
+        users: state.users
+      }));
+    }
+
+    function saveEvaluationsToLocalStorage() {
+      safeSetLocal("vpes_evaluations", JSON.stringify(state.evaluations));
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const masterRaw = safeGetLocal("vpes_master_config");
+        if (masterRaw) {
+          const master = JSON.parse(masterRaw);
+          if (Array.isArray(master.categories) && master.categories.length > 0) state.categories = master.categories;
+          if (master.criteria && typeof master.criteria === "object") state.criteria = master.criteria;
+          if (Array.isArray(master.users) && master.users.length > 0) state.users = master.users;
+        }
+        const evalsRaw = safeGetLocal("vpes_evaluations");
+        if (evalsRaw) {
+          const evals = JSON.parse(evalsRaw);
+          if (Array.isArray(evals)) {
+            state.evaluations = evals;
+            return;
+          }
+        }
+      } catch (e) {}
+      seedInitialSampleEvaluations();
+      saveEvaluationsToLocalStorage();
+    }
+
+    async function saveMasterConfigToCloud() {
+      saveMasterToLocalStorage();
+      if (!isCloudConnected || !db || !firebaseUser) return;
+      try {
+        const configDocRef = doc(db, "artifacts", appId, "public", "data", "vpes_master", "config");
+        await setDoc(configDocRef, {
+          categories: state.categories,
+          criteria: state.criteria,
+          users: state.users,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (e) {
+        console.error("Error saving master config:", e);
+        showToast("เกิดข้อผิดพลาดในการซิงค์ข้อมูลตั้งค่า", "error");
+      }
+    }
+
+    async function saveEvaluationToCloud(evalRecord) {
+      if (!isCloudConnected || !db || !firebaseUser) {
+        const idx = state.evaluations.findIndex(x => x.id === evalRecord.id);
+        if (idx >= 0) state.evaluations[idx] = evalRecord;
+        else state.evaluations.unshift(evalRecord);
+        saveEvaluationsToLocalStorage();
+        refreshAllViews();
+        return;
+      }
+      try {
+        const evalDocRef = doc(db, "artifacts", appId, "public", "data", "vpes_evaluations", String(evalRecord.id));
+        await setDoc(evalDocRef, evalRecord);
+      } catch (e) {
+        console.error("Error saving evaluation:", e);
+        showToast("ไม่สามารถบันทึกข้อมูลขึ้น Cloud ได้", "error");
+      }
+    }
+
+    function seedInitialSampleEvaluations() {
+      // Used only if running offline without Firebase config
+      state.evaluations = [
+        {
+          id: "sample-1",
+          categoryId: "office",
+          vendorName: "บริษัท บิซิเนส เซอร์วิส โซลูชั่น จำกัด",
+          assessorName: "System Administrator",
+          evalDate: `${currentMonthStr}-05`,
+          roundMonth: currentMonthStr,
+          scores: { "office-1": 5, "office-2": 5, "office-3": 5, "office-4": 5, "office-5": 5, "office-6": 5 },
+          totalScore: 100,
+          grade: "A",
+          comment: "ปฏิบัติงานได้ครบถ้วนตามมาตรฐานดีเยี่ยม",
+          createdAt: new Date().toISOString()
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 3. HELPER FUNCTIONS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getGradeInfo(score) {
+      const num = Number(score) || 0;
+      if (num >= 90) return { grade: "A", label: "ดีมาก", badgeClass: "bg-emerald-100 text-emerald-700 border-emerald-200", textClass: "text-emerald-600" };
+      if (num >= 80) return { grade: "B", label: "ดี", badgeClass: "bg-blue-100 text-blue-700 border-blue-200", textClass: "text-blue-600" };
+      if (num >= 70) return { grade: "C", label: "พอใช้", badgeClass: "bg-amber-100 text-amber-700 border-amber-200", textClass: "text-amber-600" };
+      if (num >= 60) return { grade: "D", label: "ปรับปรุง", badgeClass: "bg-orange-100 text-orange-700 border-orange-200", textClass: "text-orange-600" };
+      return { grade: "E", label: "ปรับปรุงด่วน", badgeClass: "bg-rose-100 text-rose-700 border-rose-200", textClass: "text-rose-600" };
+    }
+
+    function formatThaiMonthYear(ym) {
+      if (!ym) return "-";
+      const [y, m] = ym.split("-");
+      const months = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+      const mIdx = parseInt(m, 10) - 1;
+      const thaiYear = parseInt(y, 10) + 543;
+      return `${months[mIdx] || m} ${thaiYear}`;
+    }
+
+    function formatThaiDate(dateStr) {
+      if (!dateStr) return "-";
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString("th-TH", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const colors = type === "error"
+        ? "bg-rose-600 text-white"
+        : type === "warning"
+        ? "bg-amber-500 text-white"
+        : "bg-[#061D49] text-white";
+      const icon = type === "error" ? "fa-circle-xmark" : type === "warning" ? "fa-triangle-exclamation" : "fa-circle-check text-emerald-400";
+      toast.className = `${colors} px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0`;
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+      setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function openModal(html) {
+      const overlay = document.getElementById("modalOverlay");
+      const content = document.getElementById("modalContent");
+      content.innerHTML = html;
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+    }
+
+    window.closeModal = function () {
+      const overlay = document.getElementById("modalOverlay");
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+    };
+
+    document.getElementById("modalOverlay").addEventListener("click", (e) => {
+      if (e.target.id === "modalOverlay") window.closeModal();
+    });
+
+    // =========================================================================
+    // 4. AUTHENTICATION & NAVIGATION
+    // =========================================================================
+    window.fillDemoLogin = function (u, p) {
+      document.getElementById("loginUsername").value = u;
+      document.getElementById("loginPassword").value = p;
+      document.getElementById("loginError").classList.add("hidden");
+    };
+
+    document.getElementById("togglePwdBtn").addEventListener("click", () => {
+      const input = document.getElementById("loginPassword");
+      const icon = document.querySelector("#togglePwdBtn i");
+      if (input.type === "password") {
+        input.type = "text";
+        icon.className = "fa-regular fa-eye-slash";
+      } else {
+        input.type = "password";
+        icon.className = "fa-regular fa-eye";
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("loginUsername").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      const foundUser = state.users.find(
+        (u) => u.username.toLowerCase() === username.toLowerCase() && u.password === password
+      );
+
+      if (!foundUser) {
+        document.getElementById("loginError").classList.remove("hidden");
+        return;
+      }
+
+      document.getElementById("loginError").classList.add("hidden");
+      state.currentUser = { ...foundUser };
+      safeSetSession("vpes_session_user", JSON.stringify(state.currentUser));
+      enterApp();
+    });
+
+    
+    function safeSetSession(key, val) {
+      setWindowNameStore(key, val);
+      try { sessionStorage.setItem(key, val); } catch (e) {}
+    }
+    function safeGetSession(key) {
+      try {
+        const v = sessionStorage.getItem(key);
+        if (v !== null) return v;
+      } catch (e) {}
+      const store = getWindowNameStore();
+      return store[key] !== undefined ? store[key] : null;
+    }
+    function safeRemoveSession(key) {
+      setWindowNameStore(key, null);
+      try { sessionStorage.removeItem(key); } catch (e) {}
+    }
+
+    function enterApp() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+
+      // Set User Header Info
+      document.getElementById("userDisplayName").textContent = state.currentUser.name;
+      document.getElementById("userRoleBadge").textContent =
+        state.currentUser.role === "admin" ? "Administrator" : "Evaluator";
+      document.getElementById("userAvatar").textContent = state.currentUser.name.charAt(0).toUpperCase();
+
+      // Show/Hide Admin Menu based on role
+      const adminBtn = document.getElementById("navAdminBtn");
+      if (state.currentUser.role === "admin") {
+        adminBtn.classList.remove("hidden");
+      } else {
+        adminBtn.classList.add("hidden");
+      }
+
+      // Initialize Date Inputs
+      document.getElementById("dashMonthPicker").value = state.dashMonth;
+      initYearDropdown();
+      switchPage("dashboard");
+    }
+
+    window.handleLogout = function () {
+      safeRemoveSession("vpes_session_user");
+      state.currentUser = null;
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+      document.getElementById("loginPassword").value = "";
+    };
+
+    window.switchPage = function (pageName) {
+      if (pageName === "admin" && state.currentUser?.role !== "admin") {
+        showToast("คุณไม่มีสิทธิ์เข้าถึงเมนู Administration Management", "error");
+        return;
+      }
+
+      state.activePage = pageName;
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        const isActive = btn.dataset.nav === pageName;
+        if (isActive) {
+          btn.classList.add("bg-[#EAF7FA]", "text-[#0056A8]");
+          btn.classList.remove("text-slate-600", "hover:bg-slate-50");
+        } else {
+          btn.classList.remove("bg-[#EAF7FA]", "text-[#0056A8]");
+          btn.classList.add("text-slate-600", "hover:bg-slate-50");
+        }
+      });
+
+      ["dashboard", "evaluate", "admin"].forEach((sec) => {
+        const el = document.getElementById(`view-${sec}`);
+        if (sec === pageName) el.classList.remove("hidden");
+        else el.classList.add("hidden");
+      });
+
+      refreshAllViews();
+    };
+
+    function refreshAllViews() {
+      if (!state.currentUser) return;
+      if (state.activePage === "dashboard") renderDashboard();
+      if (state.activePage === "evaluate") renderEvaluationForm();
+      if (state.activePage === "admin") renderAdminPanel();
+    }
+
+    // =========================================================================
+    // 5. DASHBOARD RENDERING & HISTORY MODAL
+    // =========================================================================
+    function initYearDropdown() {
+      const sel = document.getElementById("chartYearSelect");
+      const years = [currentYear - 1, currentYear, currentYear + 1];
+      sel.innerHTML = years
+        .map((y) => `<option value="${y}" ${y === currentYear ? "selected" : ""}>${y} (พ.ศ. ${y + 543})</option>`)
+        .join("");
+    }
+
+    window.onDashMonthChange = function (val) {
+      if (!val) return;
+      state.dashMonth = val;
+      const yearPart = parseInt(val.split("-")[0], 10);
+      const yearSel = document.getElementById("chartYearSelect");
+      if (yearSel && [...yearSel.options].some((o) => Number(o.value) === yearPart)) {
+        yearSel.value = yearPart;
+      }
+      renderDashboard();
+    };
+
+    window.renderDashboard = function () {
+      const selectedMonth = state.dashMonth;
+      const totalCats = state.categories.length;
+
+      // Filter evaluations for the selected roundMonth
+      const monthEvals = state.evaluations.filter((e) => e.roundMonth === selectedMonth);
+
+      // Get latest evaluation per category in this month
+      const latestByCat = {};
+      state.categories.forEach((cat) => {
+        const catEvals = monthEvals.filter((e) => e.categoryId === cat.id);
+        if (catEvals.length > 0) {
+          // Sort by evalDate & createdAt desc
+          catEvals.sort((a, b) => (b.evalDate || "").localeCompare(a.evalDate || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+          latestByCat[cat.id] = catEvals[0];
+        }
+      });
+
+      const evaluatedCatsList = Object.values(latestByCat);
+      const evaluatedCount = evaluatedCatsList.length;
+      const evaluatedPct = totalCats > 0 ? (evaluatedCount / totalCats) * 100 : 0;
+
+      // Average score across evaluated categories in this month
+      const avgScore = evaluatedCount > 0
+        ? evaluatedCatsList.reduce((sum, item) => sum + Number(item.totalScore || 0), 0) / evaluatedCount
+        : 0;
+      const avgGradeInfo = getGradeInfo(avgScore);
+
+      // Grade counts A-E across categories in this month
+      const gradeCounts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+      evaluatedCatsList.forEach((ev) => {
+        if (gradeCounts[ev.grade] !== undefined) gradeCounts[ev.grade]++;
+      });
+
+      // Update KPI Cards
+      document.getElementById("kpiTotalCategories").textContent = totalCats;
+      document.getElementById("kpiEvaluatedLabel").textContent = `ประเมินผลเดือน ${formatThaiMonthYear(selectedMonth)}`;
+      document.getElementById("kpiEvaluatedCount").textContent = `${evaluatedCount}/${totalCats}`;
+      document.getElementById("kpiEvaluatedPct").textContent = `▲ ${evaluatedPct.toFixed(1)}% ของหมวดทั้งหมด`;
+
+      document.getElementById("kpiAvgLabel").textContent = `คะแนนเฉลี่ยเดือน ${formatThaiMonthYear(selectedMonth)}`;
+      document.getElementById("kpiAvgScore").textContent = evaluatedCount > 0 ? `${avgScore.toFixed(1)}%` : "0.0%";
+      document.getElementById("kpiAvgProgressBar").style.width = `${evaluatedCount > 0 ? Math.min(100, avgScore) : 0}%`;
+
+      const avgBadge = document.getElementById("kpiAvgGradeBadge");
+      if (evaluatedCount > 0) {
+        avgBadge.className = `px-2 py-0.5 rounded-md text-xs font-extrabold border ${avgGradeInfo.badgeClass}`;
+        avgBadge.textContent = `Grade ${avgGradeInfo.grade}`;
+        avgBadge.classList.remove("hidden");
+      } else {
+        avgBadge.classList.add("hidden");
+      }
+
+      // Render Grade A-E Breakdown Box
+      const gradeStyles = {
+        A: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        B: "bg-blue-50 text-blue-700 border-blue-200",
+        C: "bg-amber-50 text-amber-700 border-amber-200",
+        D: "bg-orange-50 text-orange-700 border-orange-200",
+        E: "bg-rose-50 text-rose-700 border-rose-200"
+      };
+      document.getElementById("kpiGradeBreakdown").innerHTML = ["A", "B", "C", "D", "E"]
+        .map(
+          (g) => `
+          <div class="rounded-xl border p-2 ${gradeStyles[g]}">
+            <div class="text-xs font-extrabold">Grade ${g}</div>
+            <div class="text-base font-black mt-0.5">${gradeCounts[g]}/${totalCats}</div>
+          </div>
+        `
+        )
+        .join("");
+
+      // Render 7 Service Category Cards
+      document.getElementById("categoryCardsGrid").innerHTML = state.categories
+        .map((cat) => {
+          const ev = latestByCat[cat.id];
+          const gInfo = ev ? getGradeInfo(ev.totalScore) : null;
+          return `
+            <div onclick="openCategoryHistoryModal('${cat.id}')"
+              class="group bg-white hover:bg-sky-50/40 rounded-2xl p-4 border border-slate-200/90 hover:border-[#00A9C8] shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between min-h-[156px]">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <div class="w-10 h-10 rounded-xl bg-[#EAF7FA] group-hover:bg-[#00A9C8] text-[#0056A8] group-hover:text-white flex items-center justify-center text-base transition">
+                    <i class="fa-solid ${escapeHtml(cat.icon || "fa-briefcase")}"></i>
+                  </div>
+                  <span class="text-xs font-extrabold text-slate-400 group-hover:text-[#0056A8]">${escapeHtml(cat.code)}</span>
+                </div>
+                <h3 class="text-sm font-bold text-[#061D49] leading-snug line-clamp-2">${escapeHtml(cat.name)}</h3>
+                ${
+                  ev
+                    ? `<p class="text-[11px] text-slate-500 mt-1 truncate" title="${escapeHtml(ev.vendorName)}">Vendor: ${escapeHtml(ev.vendorName)}</p>`
+                    : `<p class="text-[11px] text-slate-400 mt-1">ยังไม่มีผลประเมินเดือนนี้</p>`
+                }
+              </div>
+
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100">
+                <div class="text-xs text-slate-500">
+                  ${
+                    ev
+                      ? `<span class="font-bold text-slate-700">${Number(ev.totalScore).toFixed(1)}%</span> • ${formatThaiDate(ev.evalDate)}`
+                      : `<span>คลิกดูประวัติย้อนหลัง</span>`
+                  }
+                </div>
+                ${
+                  ev
+                    ? `<span class="w-8 h-8 rounded-xl border flex items-center justify-center text-sm font-extrabold ${gInfo.badgeClass}">${ev.grade}</span>`
+                    : `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-bold">รอประเมิน</span>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      // Render 12-Month Bar Chart (% Monthly Performance)
+      const chartYear = Number(document.getElementById("chartYearSelect").value) || currentYear;
+      const thaiShortMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+      let barsHtml = "";
+
+      for (let m = 1; m <= 12; m++) {
+        const ym = `${chartYear}-${String(m).padStart(2, "0")}`;
+        const evalsInM = state.evaluations.filter((e) => e.roundMonth === ym);
+        // Average per category in that month
+        const catMap = {};
+        evalsInM.forEach((e) => {
+          if (!catMap[e.categoryId] || (e.createdAt || "") > (catMap[e.categoryId].createdAt || "")) {
+            catMap[e.categoryId] = e;
+          }
+        });
+        const uniqueCatEvals = Object.values(catMap);
+        const avgM = uniqueCatEvals.length > 0
+          ? uniqueCatEvals.reduce((s, e) => s + Number(e.totalScore || 0), 0) / uniqueCatEvals.length
+          : null;
+
+        const barHeightPx = avgM !== null ? Math.max(14, Math.round((avgM / 100) * 165)) : 4;
+        const isCurrentSelected = ym === selectedMonth;
+
+        barsHtml += `
+          <div onclick="document.getElementById('dashMonthPicker').value='${ym}'; onDashMonthChange('${ym}')"
+            class="flex-1 flex flex-col items-center justify-end h-full cursor-pointer group" title="${thaiShortMonths[m - 1]} ${chartYear + 543}: ${avgM !== null ? avgM.toFixed(1) + "%" : "ไม่มีข้อมูล"}">
+            <span class="text-[11px] font-extrabold mb-1.5 ${avgM !== null ? "text-[#061D49]" : "text-slate-400"}">
+              ${avgM !== null ? Math.round(avgM) + "%" : "-"}
+            </span>
+            <div class="w-full max-w-[34px] rounded-t-lg transition-all duration-500 ${
+              avgM !== null
+                ? isCurrentSelected
+                  ? "bg-gradient-to-t from-[#0756A8] to-[#00B5CE] shadow-md shadow-cyan-500/30 ring-2 ring-cyan-300"
+                  : "bg-gradient-to-t from-[#0B4D94] to-[#00A9C8] opacity-85 group-hover:opacity-100"
+                : "bg-slate-200"
+            }" style="height: ${barHeightPx}px"></div>
+            <span class="text-[11px] mt-2 font-semibold ${isCurrentSelected ? "text-[#0056A8] font-extrabold" : "text-slate-500"}">
+              ${thaiShortMonths[m - 1]}
+            </span>
+          </div>
+        `;
+      }
+      document.getElementById("monthlyBarChart").innerHTML = barsHtml;
+
+      // Render Recent Activity
+      const recentList = state.evaluations.slice(0, 8);
+      if (recentList.length === 0) {
+        document.getElementById("recentActivityList").innerHTML = `
+          <div class="py-12 text-center text-slate-400 text-sm">
+            <i class="fa-regular fa-folder-open text-2xl mb-2 block"></i>
+            ยังไม่มีประวัติการประเมินผลในระบบ
+          </div>
+        `;
+      } else {
+        document.getElementById("recentActivityList").innerHTML = recentList
+          .map((ev) => {
+            const cat = state.categories.find((c) => c.id === ev.categoryId) || { name: ev.categoryId };
+            const gInfo = getGradeInfo(ev.totalScore);
+            return `
+              <div onclick="viewEvaluationDetailModal('${ev.id}')" class="py-3.5 px-2 hover:bg-slate-50 rounded-xl transition cursor-pointer flex items-start gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#00A9C8] mt-1.5 shrink-0"></span>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-bold text-slate-800 leading-snug">
+                    ประเมิน ${escapeHtml(cat.name)} ได้เกรด <span class="${gInfo.textClass}">${ev.grade} (${Number(ev.totalScore).toFixed(0)}%)</span>
+                  </p>
+                  <p class="text-xs text-slate-500 truncate mt-0.5">ผู้รับเหมา: ${escapeHtml(ev.vendorName)}</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(ev.assessorName)} • ${formatThaiDate(ev.evalDate)} (รอบ ${formatThaiMonthYear(ev.roundMonth)})</p>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+    };
+
+    // Modal: ดูประวัติเกรดและผลการประเมินย้อนหลังของแต่ละหมวดงานเมื่อคลิกที่การ์ด
+    window.openCategoryHistoryModal = function (categoryId) {
+      const cat = state.categories.find((c) => c.id === categoryId);
+      if (!cat) return;
+
+      const history = state.evaluations
+        .filter((e) => e.categoryId === categoryId)
+        .sort((a, b) => (b.roundMonth || "").localeCompare(a.roundMonth || "") || (b.evalDate || "").localeCompare(a.evalDate || ""));
+
+      const html = `
+        <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-[#EAF7FA] text-[#0056A8] flex items-center justify-center text-xl">
+              <i class="fa-solid ${escapeHtml(cat.icon || "fa-briefcase")}"></i>
+            </div>
+            <div>
+              <span class="text-xs font-extrabold text-[#00A9C8]">หมวดงาน ${escapeHtml(cat.code)}</span>
+              <h3 class="text-xl font-bold text-[#061D49]">${escapeHtml(cat.name)}</h3>
+            </div>
+          </div>
+          <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="my-5">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-sm font-bold text-slate-700">ประวัติผลการประเมินที่ผ่านมา (${history.length} รายการ)</h4>
+            <button onclick="closeModal(); openNewEvaluation('${cat.id}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#075FB0] to-[#00AEC8] text-white text-xs font-bold shadow-sm">
+              + ประเมินหมวดงานนี้
+            </button>
+          </div>
+
+          ${
+            history.length === 0
+              ? `<div class="p-8 text-center bg-slate-50 rounded-2xl text-slate-400 text-sm">ยังไม่มีประวัติการประเมินผลสำหรับหมวดงานนี้</div>`
+              : `<div class="overflow-x-auto rounded-2xl border border-slate-200">
+                  <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                        <th class="p-3">รอบเดือน</th>
+                        <th class="p-3">ชื่อบริษัทผู้รับเหมา</th>
+                        <th class="p-3">วันที่ประเมิน</th>
+                        <th class="p-3">ผู้ประเมิน</th>
+                        <th class="p-3 text-right">คะแนนรวม</th>
+                        <th class="p-3 text-center">เกรด</th>
+                        <th class="p-3 text-center">รายละเอียด</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${history
+                        .map((ev) => {
+                          const gInfo = getGradeInfo(ev.totalScore);
+                          return `
+                            <tr class="hover:bg-slate-50">
+                              <td class="p-3 font-bold text-[#061D49]">${formatThaiMonthYear(ev.roundMonth)}</td>
+                              <td class="p-3">${escapeHtml(ev.vendorName)}</td>
+                              <td class="p-3 text-slate-500 text-xs">${formatThaiDate(ev.evalDate)}</td>
+                              <td class="p-3 text-slate-600 text-xs">${escapeHtml(ev.assessorName)}</td>
+                              <td class="p-3 text-right font-extrabold">${Number(ev.totalScore).toFixed(2)}%</td>
+                              <td class="p-3 text-center">
+                                <span class="inline-flex w-7 h-7 rounded-lg border items-center justify-center text-xs font-extrabold ${gInfo.badgeClass}">${ev.grade}</span>
+                              </td>
+                              <td class="p-3 text-center">
+                                <button onclick="viewEvaluationDetailModal('${ev.id}')" class="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-[#0056A8] text-xs font-bold">
+                                  ดูผล
+                                </button>
+                              </td>
+                            </tr>
+                          `;
+                        })
+                        .join("")}
+                    </tbody>
+                  </table>
+                </div>`
+          }
+        </div>
+      `;
+      openModal(html);
+    };
+
+    window.viewEvaluationDetailModal = function (evalId) {
+      const ev = state.evaluations.find((e) => String(e.id) === String(evalId));
+      if (!ev) return;
+      const cat = state.categories.find((c) => c.id === ev.categoryId) || { name: ev.categoryId, code: "" };
+      const criteriaList = state.criteria[ev.categoryId] || [];
+      const gInfo = getGradeInfo(ev.totalScore);
+
+      const html = `
+        <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-md bg-cyan-50 text-[#0056A8] text-xs font-bold">${escapeHtml(cat.code)} • ${escapeHtml(cat.name)}</span>
+            <h3 class="text-xl font-bold text-[#061D49] mt-1.5">${escapeHtml(ev.vendorName)}</h3>
+            <p class="text-xs text-slate-500 mt-1">รอบเดือน: <b>${formatThaiMonthYear(ev.roundMonth)}</b> • วันที่ประเมิน: ${formatThaiDate(ev.evalDate)} • ผู้ประเมิน: ${escapeHtml(ev.assessorName)}</p>
+          </div>
+          <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="my-4 overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                <th class="p-3">หัวข้อการประเมิน</th>
+                <th class="p-3 text-center">น้ำหนัก</th>
+                <th class="p-3 text-center">คะแนนที่ได้ (1-5)</th>
+                <th class="p-3 text-right">คะแนนสุทธิ (%)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${criteriaList
+                .map((c) => {
+                  const sc = ev.scores?.[c.id] || 0;
+                  const weighted = (Number(c.weight) * sc) / 5;
+                  return `
+                    <tr>
+                      <td class="p-3 font-medium text-slate-800">${c.no}. ${escapeHtml(c.title)}</td>
+                      <td class="p-3 text-center font-bold text-[#0056A8]">${c.weight}%</td>
+                      <td class="p-3 text-center font-extrabold">${sc} / 5</td>
+                      <td class="p-3 text-right font-bold text-slate-700">${weighted.toFixed(2)}%</td>
+                    </tr>
+                  `;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+
+        ${ev.comment ? `<div class="p-3.5 rounded-xl bg-slate-50 text-xs text-slate-600 mb-4"><b>หมายเหตุเพิ่มเติม:</b> ${escapeHtml(ev.comment)}</div>` : ""}
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-bold text-slate-600">คะแนนรวมสุทธิ:</span>
+            <span class="text-2xl font-extrabold text-[#061D49]">${Number(ev.totalScore).toFixed(2)}%</span>
+            <span class="px-3 py-1 rounded-xl border text-sm font-extrabold ${gInfo.badgeClass}">เกรด ${ev.grade} (${gInfo.label})</span>
+          </div>
+          <button onclick="closeModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">ปิดหน้าต่าง</button>
+        </div>
+      `;
+      openModal(html);
+    };
+
+    // =========================================================================
+    // 6. EVALUATION FORM LOGIC (Menu: ประเมินผลการปฏิบัติงาน)
+    // =========================================================================
+    window.openNewEvaluation = function (categoryId = null) {
+      state.evalForm = {
+        categoryId: categoryId || state.categories[0]?.id || "contract",
+        vendorName: "",
+        evalDate: new Date().toISOString().slice(0, 10),
+        roundMonth: state.dashMonth || currentMonthStr,
+        scores: {},
+        comment: ""
+      };
+      switchPage("evaluate");
+    };
+
+    window.onEvalCategoryChange = function (newCatId) {
+      state.evalForm.categoryId = newCatId;
+      state.evalForm.scores = {};
+      renderEvaluationForm();
+    };
+
+    window.renderEvaluationForm = function () {
+      const catSel = document.getElementById("evalCategorySelect");
+      catSel.innerHTML = state.categories
+        .map((c) => `<option value="${c.id}" ${c.id === state.evalForm.categoryId ? "selected" : ""}>${escapeHtml(c.code)} • ${escapeHtml(c.name)}</option>`)
+        .join("");
+
+      document.getElementById("evalVendorInput").value = state.evalForm.vendorName;
+      document.getElementById("evalAssessorInput").value = state.currentUser?.name || "";
+      document.getElementById("evalDateInput").value = state.evalForm.evalDate;
+      document.getElementById("evalRoundMonthInput").value = state.evalForm.roundMonth;
+      document.getElementById("evalCommentInput").value = state.evalForm.comment;
+
+      const criteriaList = state.criteria[state.evalForm.categoryId] || [];
+      const tbody = document.getElementById("evalTableBody");
+
+      if (criteriaList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">ยังไม่มีหัวข้อการประเมินในหมวดงานนี้ กรุณาเพิ่มหัวข้อในเมนู Administration Management</td></tr>`;
+      } else {
+        tbody.innerHTML = criteriaList
+          .map((item) => {
+            const selectedScore = state.evalForm.scores[item.id] || 0;
+            const rubric = item.rubric || STANDARD_RUBRIC_GENERAL;
+
+            return `
+              <tr class="hover:bg-slate-50/60 transition">
+                <td class="p-3.5 align-top font-bold text-[#061D49] leading-snug">
+                  ${item.no}. ${escapeHtml(item.title)}
+                </td>
+                <td class="p-3.5 align-top text-xs text-slate-600 whitespace-pre-line leading-relaxed">
+                  ${escapeHtml(item.detail)}
+                </td>
+                <td class="p-3.5 align-top text-center font-extrabold text-[#0056A8]">
+                  ${item.weight}%
+                </td>
+                <td class="p-3.5 align-top text-center">
+                  <div class="inline-flex items-center gap-1.5">
+                    ${[1, 2, 3, 4, 5]
+                      .map((num) => {
+                        const isSelected = selectedScore === num;
+                        const desc = rubric[num] || `เกณฑ์คะแนนระดับ ${num}`;
+                        return `
+                          <div class="score-btn-wrapper">
+                            <button type="button" onclick="selectCriterionScore('${item.id}', ${num})"
+                              class="w-9 h-9 rounded-xl border text-xs font-extrabold transition transform active:scale-95 ${
+                                isSelected
+                                  ? "bg-[#0056A8] text-white border-[#0056A8] shadow-md shadow-blue-600/25"
+                                  : "bg-white hover:bg-cyan-50 text-slate-700 border-slate-200 hover:border-[#00A9C8]"
+                              }">
+                              ${num}
+                            </button>
+                            <div class="score-tooltip no-print">
+                              <div class="font-bold text-cyan-300 mb-1 flex items-center justify-between">
+                                <span>คะแนน ${num} (${num === 5 ? "ดีมาก" : num === 4 ? "ดี" : num === 3 ? "พอใช้" : num === 2 ? "ต้องปรับปรุง" : "ไม่ผ่านเกณฑ์"})</span>
+                              </div>
+                              <div class="text-slate-200 font-normal">${escapeHtml(desc)}</div>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                  ${
+                    selectedScore > 0
+                      ? `<div class="text-[11px] font-bold text-emerald-600 mt-1.5">ได้คะแนน: ${((Number(item.weight) * selectedScore) / 5).toFixed(2)}%</div>`
+                      : `<div class="text-[11px] text-slate-400 mt-1.5">กรุณาเลือกคะแนน</div>`
+                  }
+                </td>
+                <td class="p-3.5 align-top text-xs text-slate-600 whitespace-pre-line leading-relaxed">
+                  ${escapeHtml(item.sla || "-")}
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      updateEvaluationSummary();
+    };
+
+    window.selectCriterionScore = function (criterionId, scoreVal) {
+      // Sync text inputs before re-render
+      state.evalForm.vendorName = document.getElementById("evalVendorInput").value;
+      state.evalForm.evalDate = document.getElementById("evalDateInput").value;
+      state.evalForm.roundMonth = document.getElementById("evalRoundMonthInput").value;
+      state.evalForm.comment = document.getElementById("evalCommentInput").value;
+
+      state.evalForm.scores[criterionId] = scoreVal;
+      renderEvaluationForm();
+    };
+
+    function calculateCurrentEvaluationTotal() {
+      const criteriaList = state.criteria[state.evalForm.categoryId] || [];
+      let total = 0;
+      criteriaList.forEach((item) => {
+        const sc = state.evalForm.scores[item.id] || 0;
+        if (sc > 0) {
+          total += (Number(item.weight) * sc) / 5;
+        }
+      });
+      return Number(total.toFixed(2));
+    }
+
+    function updateEvaluationSummary() {
+      const total = calculateCurrentEvaluationTotal();
+      const gInfo = getGradeInfo(total);
+
+      document.getElementById("evalTotalScoreDisplay").textContent = `${total.toFixed(2)}%`;
+      const badge = document.getElementById("evalTotalGradeBadge");
+      badge.className = `w-10 h-10 rounded-xl border flex items-center justify-center text-lg font-extrabold ${gInfo.badgeClass}`;
+      badge.textContent = gInfo.grade;
+      document.getElementById("evalTotalGradeLabel").textContent = `(${gInfo.label})`;
+    }
+
+    window.cancelEvaluation = function () {
+      state.evalForm.scores = {};
+      state.evalForm.vendorName = "";
+      state.evalForm.comment = "";
+      switchPage("dashboard");
+    };
+
+    window.printEvaluationPDF = function () {
+      document.getElementById("printAssessorName").textContent = state.currentUser?.name || "";
+      const dt = document.getElementById("evalDateInput").value;
+      document.getElementById("printEvalDate").textContent = formatThaiDate(dt);
+      window.print();
+    };
+
+    window.submitEvaluation = async function () {
+      const vendorName = document.getElementById("evalVendorInput").value.trim();
+      const evalDate = document.getElementById("evalDateInput").value;
+      const roundMonth = document.getElementById("evalRoundMonthInput").value;
+      const comment = document.getElementById("evalCommentInput").value.trim();
+      const categoryId = state.evalForm.categoryId;
+      const criteriaList = state.criteria[categoryId] || [];
+
+      if (!vendorName) {
+        showToast("กรุณากรอกชื่อบริษัทผู้รับเหมา (Vendor)", "warning");
+        document.getElementById("evalVendorInput").focus();
+        return;
+      }
+      if (!evalDate || !roundMonth) {
+        showToast("กรุณาระบุวันที่และรอบเดือนที่ทำการประเมิน", "warning");
+        return;
+      }
+      if (criteriaList.length === 0) {
+        showToast("ไม่พบหัวข้อการประเมินในหมวดงานนี้", "error");
+        return;
+      }
+
+      const missingCriterion = criteriaList.find((c) => !state.evalForm.scores[c.id]);
+      if (missingCriterion) {
+        showToast(`กรุณาเลือกคะแนนให้ครบทุกหัวข้อ (ยังขาดข้อ ${missingCriterion.no})`, "warning");
+        return;
+      }
+
+      const totalScore = calculateCurrentEvaluationTotal();
+      const gInfo = getGradeInfo(totalScore);
+
+      const record = {
+        id: `eval_${Date.now()}`,
+        categoryId,
+        vendorName,
+        assessorName: state.currentUser.name,
+        assessorUsername: state.currentUser.username,
+        evalDate,
+        roundMonth,
+        scores: { ...state.evalForm.scores },
+        totalScore,
+        grade: gInfo.grade,
+        comment,
+        createdAt: new Date().toISOString()
+      };
+
+      await saveEvaluationToCloud(record);
+      state.dashMonth = roundMonth;
+      document.getElementById("dashMonthPicker").value = roundMonth;
+      showToast(`บันทึกผลการประเมินเรียบร้อย (ได้เกรด ${gInfo.grade} • ${totalScore.toFixed(2)}%)`);
+      switchPage("dashboard");
+    };
+
+    // =========================================================================
+    // 7. ADMINISTRATION MANAGEMENT (Users, Categories, Criteria, Rubrics)
+    // =========================================================================
+    window.renderAdminPanel = function () {
+      // 1. Render Users List
+      const userListEl = document.getElementById("adminUserList");
+      userListEl.innerHTML = state.users
+        .map((u) => {
+          const isProtected = u.username === "admin";
+          return `
+            <div class="py-3 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-bold text-slate-800">${escapeHtml(u.name)}</div>
+                <div class="text-xs text-slate-400">@${escapeHtml(u.username)}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <select onchange="handleChangeUserRole('${escapeHtml(u.username)}', this.value)" ${isProtected ? "disabled" : ""}
+                  class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none">
+                  <option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option>
+                  <option value="evaluator" ${u.role === "evaluator" ? "selected" : ""}>evaluator</option>
+                </select>
+                ${
+                  isProtected
+                    ? `<span class="text-[11px] text-slate-300 px-2">หลัก</span>`
+                    : `<button onclick="handleDeleteUser('${escapeHtml(u.username)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">ลบ</button>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      // 2. Render Category Selector
+      const adminCatSel = document.getElementById("adminCategorySelect");
+      const prevVal = adminCatSel.value;
+      adminCatSel.innerHTML = state.categories
+        .map((c) => `<option value="${c.id}">${escapeHtml(c.code)} • ${escapeHtml(c.name)}</option>`)
+        .join("");
+      if (prevVal && state.categories.some((c) => c.id === prevVal)) {
+        adminCatSel.value = prevVal;
+      }
+
+      renderAdminCriteria();
+    };
+
+    window.handleAddUser = async function (e) {
+      e.preventDefault();
+      const name = document.getElementById("adminNewName").value.trim();
+      const username = document.getElementById("adminNewUsername").value.trim();
+      const password = document.getElementById("adminNewPassword").value;
+      const role = document.getElementById("adminNewRole").value;
+
+      if (!name || !username || !password) return;
+      if (state.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+        showToast("Username นี้มีอยู่ในระบบแล้ว", "error");
+        return;
+      }
+
+      state.users.push({ username, password, name, role });
+      await saveMasterConfigToCloud();
+      document.getElementById("addUserForm").reset();
+      showToast(`เพิ่มผู้ใช้งาน ${name} เรียบร้อย`);
+      renderAdminPanel();
+    };
+
+    window.handleChangeUserRole = async function (username, newRole) {
+      const userObj = state.users.find((u) => u.username === username);
+      if (!userObj) return;
+      userObj.role = newRole;
+      await saveMasterConfigToCloud();
+      showToast(`อัปเดตสิทธิ์ของ ${userObj.name} เป็น ${newRole} แล้ว`);
+    };
+
+    window.handleDeleteUser = async function (username) {
+      state.users = state.users.filter((u) => u.username !== username);
+      await saveMasterConfigToCloud();
+      showToast("ลบผู้ใช้งานเรียบร้อย");
+      renderAdminPanel();
+    };
+
+    // Add New Category Modal (เพิ่มหมวดงานได้ในอนาคต)
+    window.openAddCategoryModal = function () {
+      const html = `
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+          <h3 class="text-lg font-bold text-[#061D49]">+ เพิ่มหมวดงานบริการใหม่</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="handleSaveNewCategory(event)" class="space-y-4 mt-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">รหัสหมวดงาน (เช่น G, A8)</label>
+              <input type="text" id="newCatCode" required placeholder="G" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-[#00A9C8]" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อหมวดงาน</label>
+              <input type="text" id="newCatName" required placeholder="เช่น งานจ้างเหมาดูแลระบบปรับอากาศ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-[#00A9C8]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">ไอคอนสัญลักษณ์</label>
+            <select id="newCatIcon" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none">
+              <option value="fa-briefcase">กระเป๋าเอกสาร / งานบริการทั่วไป</option>
+              <option value="fa-screwdriver-wrench">งานซ่อมบำรุง / วิศวกรรม</option>
+              <option value="fa-truck-fast">งานขนส่ง / โลจิสติกส์</option>
+              <option value="fa-utensils">งานบริการอาหารและเครื่องดื่ม</option>
+              <option value="fa-laptop-code">งานระบบ IT / ดิจิทัล</option>
+            </select>
+          </div>
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">ยกเลิก</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#075FB0] to-[#00AEC8] text-white text-xs font-bold">บันทึกหมวดงาน</button>
+          </div>
+        </form>
+      `;
+      openModal(html);
+    };
+
+    window.handleSaveNewCategory = async function (e) {
+      e.preventDefault();
+      const code = document.getElementById("newCatCode").value.trim();
+      const name = document.getElementById("newCatName").value.trim();
+      const icon = document.getElementById("newCatIcon").value;
+      const id = `cat_${Date.now()}`;
+
+      state.categories.push({ id, code, name, icon });
+      state.criteria[id] = [
+        {
+          id: `${id}-1`,
+          no: 1,
+          title: "การปฏิบัติงานครบถ้วน ถูกต้อง ตรงตามขอบเขตงาน (TOR)",
+          detail: "ตรวจสอบคุณภาพและความครบถ้วนของการดำเนินงานตามแผนงานที่กำหนด",
+          weight: 100,
+          sla: "ดำเนินงานแล้วเสร็จตามระยะเวลาที่กำหนด",
+          rubric: { ...STANDARD_RUBRIC_GENERAL }
+        }
+      ];
+
+      await saveMasterConfigToCloud();
+      closeModal();
+      showToast(`เพิ่มหมวดงาน "${name}" เรียบร้อย`);
+      renderAdminPanel();
+      document.getElementById("adminCategorySelect").value = id;
+      renderAdminCriteria();
+    };
+
+    window.renderAdminCriteria = function () {
+      const catId = document.getElementById("adminCategorySelect").value;
+      const list = state.criteria[catId] || [];
+      const totalWeight = list.reduce((sum, item) => sum + Number(item.weight || 0), 0);
+
+      const statusEl = document.getElementById("adminWeightStatus");
+      if (totalWeight === 100) {
+        statusEl.className = "flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+        statusEl.innerHTML = `<span><i class="fa-solid fa-circle-check mr-1.5"></i>น้ำหนักการประเมินรวมทั้งหมด: ${totalWeight}% (ครบสมบูรณ์ 100%)</span><span>จำนวน ${list.length} หัวข้อ</span>`;
+      } else {
+        statusEl.className = "flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200";
+        statusEl.innerHTML = `<span><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>น้ำหนักการประเมินรวมปัจจุบัน: ${totalWeight}% (แนะนำให้ปรับรวมกันเท่ากับ 100%)</span><span>จำนวน ${list.length} หัวข้อ</span>`;
+      }
+
+      const container = document.getElementById("adminCriteriaList");
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center bg-slate-50 rounded-2xl text-slate-400 text-sm">ยังไม่มีหัวข้อการประเมิน กดปุ่ม "+ เพิ่มหัวข้อการประเมิน" ด้านบน</div>`;
+        return;
+      }
+
+      container.innerHTML = list
+        .map(
+          (c, idx) => `
+          <div class="p-4 rounded-2xl border border-slate-200 hover:border-[#00A9C8] bg-white transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-[#0056A8] text-xs font-extrabold">น้ำหนัก ${c.weight}%</span>
+                <h4 class="text-sm font-bold text-[#061D49]">${idx + 1}. ${escapeHtml(c.title)}</h4>
+              </div>
+              <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(c.detail)}</p>
+              <p class="text-[11px] text-cyan-700 font-medium"><i class="fa-solid fa-shield-check mr-1"></i>SLA: ${escapeHtml(c.sla || "-")}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <button type="button" onclick="openCriterionEditorModal('${c.id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-[#EAF7FA] text-slate-700 hover:text-[#0056A8] text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-pen-to-square"></i>
+                <span>แก้ไขหัวข้อ & เกณฑ์คะแนน</span>
+              </button>
+              <button type="button" onclick="deleteCriterion('${c.id}')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    };
+
+    // Modal: แก้ไขหรือเพิ่มหัวข้อการประเมิน, รายละเอียด, SLA, น้ำหนัก และเกณฑ์คะแนน 1-5
+    window.openCriterionEditorModal = function (criterionId) {
+      const catId = document.getElementById("adminCategorySelect").value;
+      const list = state.criteria[catId] || [];
+      const existing = criterionId ? list.find((c) => c.id === criterionId) : null;
+      const rubric = existing?.rubric || { ...STANDARD_RUBRIC_GENERAL };
+
+      const html = `
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-lg font-bold text-[#061D49]">${existing ? "แก้ไขหัวข้อการประเมินและเกณฑ์คะแนน" : "+ เพิ่มหัวข้อการประเมินใหม่"}</h3>
+            <p class="text-xs text-slate-400">กำหนดรายละเอียด น้ำหนัก SLA และคำอธิบายเกณฑ์คะแนน 1–5</p>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form onsubmit="saveCriterionForm(event, '${criterionId || ""}')" class="space-y-4 mt-4">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อหัวข้อการประเมิน <span class="text-rose-500">*</span></label>
+              <input type="text" id="critTitleInput" required value="${escapeHtml(existing?.title || "")}" placeholder="ระบุชื่อหัวข้อการประเมิน"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-[#00A9C8]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">น้ำหนัก (%) <span class="text-rose-500">*</span></label>
+              <input type="number" id="critWeightInput" required min="1" max="100" step="1" value="${existing?.weight ?? 15}"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-[#0056A8] outline-none focus:border-[#00A9C8]" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">รายละเอียด / เกณฑ์การตรวจประเมิน</label>
+            <textarea id="critDetailInput" rows="3" placeholder="ระบุรายละเอียดการตรวจสอบและหมายเหตุค่าปรับ (ถ้ามี)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-[#00A9C8]">${escapeHtml(existing?.detail || "")}</textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">SLA / เกณฑ์อ้างอิง</label>
+            <textarea id="critSlaInput" rows="2" placeholder="ระบุ SLA หรือเงื่อนไขอ้างอิงตามสัญญา"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-[#00A9C8]">${escapeHtml(existing?.sla || "")}</textarea>
+          </div>
+
+          <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+            <h4 class="text-xs font-extrabold text-[#061D49] uppercase tracking-wide">เกณฑ์การให้คะแนนระดับ 1 – 5 (แสดงเมื่อเอาเมาส์ชี้ที่คะแนน)</h4>
+            ${[5, 4, 3, 2, 1]
+              .map(
+                (scoreNum) => `
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">
+                    คะแนน ${scoreNum} (${scoreNum === 5 ? "ดีมาก" : scoreNum === 4 ? "ดี" : scoreNum === 3 ? "พอใช้" : scoreNum === 2 ? "ต้องปรับปรุง" : "ไม่ผ่านเกณฑ์"})
+                  </label>
+                  <input type="text" id="critRubric_${scoreNum}" required value="${escapeHtml(rubric[scoreNum] || "")}"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-[#00A9C8]" />
+                </div>
+              `
+              )
+              .join("")}
+          </div>
+
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">ยกเลิก</button>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#075FB0] to-[#00AEC8] text-white text-xs font-bold shadow-md">บันทึกการเปลี่ยนแปลง</button>
+          </div>
+        </form>
+      `;
+      openModal(html);
+    };
+
+    window.saveCriterionForm = async function (e, criterionId) {
+      e.preventDefault();
+      const catId = document.getElementById("adminCategorySelect").value;
+      if (!state.criteria[catId]) state.criteria[catId] = [];
+
+      const title = document.getElementById("critTitleInput").value.trim();
+      const weight = Number(document.getElementById("critWeightInput").value);
+      const detail = document.getElementById("critDetailInput").value.trim();
+      const sla = document.getElementById("critSlaInput").value.trim();
+      const rubric = {
+        5: document.getElementById("critRubric_5").value.trim(),
+        4: document.getElementById("critRubric_4").value.trim(),
+        3: document.getElementById("critRubric_3").value.trim(),
+        2: document.getElementById("critRubric_2").value.trim(),
+        1: document.getElementById("critRubric_1").value.trim()
+      };
+
+      if (criterionId) {
+        const idx = state.criteria[catId].findIndex((c) => c.id === criterionId);
+        if (idx >= 0) {
+          state.criteria[catId][idx] = {
+            ...state.criteria[catId][idx],
+            title,
+            weight,
+            detail,
+            sla,
+            rubric
+          };
+        }
+      } else {
+        state.criteria[catId].push({
+          id: `${catId}_${Date.now()}`,
+          no: state.criteria[catId].length + 1,
+          title,
+          weight,
+          detail,
+          sla,
+          rubric
+        });
+      }
+
+      // Re-index numbers
+      state.criteria[catId].forEach((item, i) => (item.no = i + 1));
+
+      await saveMasterConfigToCloud();
+      closeModal();
+      showToast("บันทึกข้อมูลหัวข้อการประเมินเรียบร้อย");
+      renderAdminCriteria();
+    };
+
+    window.deleteCriterion = async function (criterionId) {
+      const catId = document.getElementById("adminCategorySelect").value;
+      state.criteria[catId] = (state.criteria[catId] || []).filter((c) => c.id !== criterionId);
+      state.criteria[catId].forEach((item, i) => (item.no = i + 1));
+      await saveMasterConfigToCloud();
+      showToast("ลบหัวข้อการประเมินแล้ว");
+      renderAdminCriteria();
+    };
+
+    // =========================================================================
+    // 8. INITIALIZATION ON WINDOW LOAD
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", async () => {
+      loadFromLocalStorage();
+      await initCloudSync();
+      const savedSession = safeGetSession("vpes_session_user");
+      if (savedSession) {
+        try {
+          state.currentUser = JSON.parse(savedSession);
+          enterApp();
+        } catch (e) {
+          safeRemoveSession("vpes_session_user");
+        }
+      }
+    });
+  </script>
+</body>
+</html>
